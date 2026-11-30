@@ -3,7 +3,6 @@
 
 .shell {
   min-height: 100svh;
-  background: radial-gradient(ellipse at 18% 10%, #24352b 0, transparent 48%);
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -15,7 +14,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px 16px;
-  padding-block: 14px;
+  padding-block: 12px;
   border-bottom: 1px solid tokens.$color-border;
 }
 
@@ -24,11 +23,10 @@
   align-items: center;
   min-block-size: 44px;
   gap: 10px;
-  font-size: 1.25rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 
   img {
-    border-radius: 9px;
+    border-radius: 8px;
   }
 }

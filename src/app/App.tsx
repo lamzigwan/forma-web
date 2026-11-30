@@ -6,7 +6,7 @@ export const App = () => (
   <div className={styles.shell}>
     <header className={styles.topbar}>
       <span className={styles.brand}>
-        <img alt="" src="/icon-192.png" width={34} height={34} />
+        <img alt="" src="/setline-192.png" width={32} height={32} />
         Setline
       </span>
       <PwaInstall />

@@ -1,27 +1,29 @@
-import type { GetOptions, RequestResult } from "./model";
+import type { RequestOptions } from "./model";
 
-const get = async <Data = unknown>(
-  url: string,
-  options?: GetOptions,
-): Promise<RequestResult<Data>> => {
-  const headers = new Headers(options?.headers);
+const request = async (url: string, options: RequestInit): Promise<Response> => {
+  const headers = new Headers(options.headers);
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
+  if (options.method === "POST" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
 
   const response = await fetch(url, {
     cache: "no-store",
     ...options,
-    method: "GET",
     headers,
   });
-  if (!response.ok) return { ok: false, reason: "http", status: response.status };
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-  try {
-    const data: unknown = await response.json();
-    return { ok: true, data: data as Data };
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    return { ok: false, reason: "invalid-response" };
-  }
+  return response;
 };
 
-export const http = { get };
+const get = async <Data = unknown>(url: string, options?: RequestOptions): Promise<Data> => {
+  const response = await request(url, { ...options, method: "GET" });
+  return response.json() as Promise<Data>;
+};
+
+const post = async (url: string, body: unknown, options?: RequestOptions): Promise<void> => {
+  await request(url, { ...options, method: "POST", body: JSON.stringify(body) });
+};
+
+export const http = { get, post };

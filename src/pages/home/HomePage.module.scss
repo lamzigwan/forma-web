@@ -1,4 +1,3 @@
-@use "sass:color";
 @use "@/styles/layout";
 @use "@/styles/responsive";
 @use "@/styles/tokens";
@@ -7,41 +6,223 @@
   @include layout.content-container;
 
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(42%, 400px));
+  gap: clamp(24px, 4vw, 40px);
+  padding-block: clamp(28px, 5vw, 56px) 32px;
+}
+
+.pageHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pageHeading h1 {
+  margin-block-start: 8px;
+  font-size: clamp(2.5rem, 5.25vw, 3.75rem);
+  font-weight: 720;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+
+.today {
+  color: tokens.$color-muted;
+  font-size: 0.8125rem;
+}
+
+.historyLink,
+.quickAction {
+  display: inline-flex;
   align-items: center;
-  gap: clamp(32px, 5vw, 64px);
-  padding-block: clamp(48px, 8vh, 104px);
+  gap: 8px;
+  min-block-size: 44px;
+  color: tokens.$color-accent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 20px);
 
   @media (max-width: responsive.$mobile-breakpoint) {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(24px, responsive.vw(32px), 40px);
-    padding-block: clamp(36px, responsive.vw(38px), 64px);
   }
 }
 
-.heroMark {
-  display: block;
-  inline-size: 108px;
-  block-size: auto;
-  border-radius: 25px;
-  outline: 1px solid color.change(tokens.$color-accent, $alpha: 0.33333);
-  margin-block-end: 34px;
+.training {
+  display: flex;
+  align-items: center;
+  min-block-size: 320px;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid tokens.$color-border;
+  border-radius: 28px;
+  background:
+    linear-gradient(90deg, #111827ed 8%, #11182791 56%, #11182714 100%),
+    #141b29 url("/training-cover.webp") center right / cover no-repeat;
 
   @media (max-width: responsive.$mobile-breakpoint) {
-    inline-size: clamp(64px, responsive.vw(78px), 96px);
-    border-radius: clamp(16px, responsive.vw(19px), 24px);
-    margin-block-end: clamp(22px, responsive.vw(28px), 36px);
+    min-block-size: clamp(208px, responsive.vw(228px), 270px);
+    padding: clamp(20px, responsive.vw(24px), 30px);
+    border-radius: 24px;
   }
 }
 
-.intro {
-  h1 {
-    font-size: clamp(2.25rem, 6vw, 4.25rem);
-    line-height: 1.08;
-    letter-spacing: -0.06em;
+.trainingBody {
+  h2 {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 720;
+    line-height: 1.15;
+  }
 
-    @media (max-width: responsive.$mobile-breakpoint) {
-      font-size: clamp(2rem, responsive.vw(28px), 3rem);
+  p {
+    margin-block: 10px 24px;
+    color: #c7cfdd;
+    font-size: 0.875rem;
+  }
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 46px;
+  padding-inline: 16px;
+  border: 0;
+  border-radius: 14px;
+  background: tokens.$color-accent;
+  color: tokens.$color-accent-ink;
+  font-weight: 720;
+
+  &:hover {
+    background: #c0d2ff;
+  }
+}
+
+.quickRecords {
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  gap: clamp(12px, 2vw, 20px);
+
+  @media (max-width: responsive.$mobile-breakpoint) {
+    grid-template-rows: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.quickCard,
+.empty,
+.recordList {
+  border: 1px solid tokens.$color-border;
+  border-radius: 20px;
+  background: tokens.$color-surface;
+}
+
+.quickCard {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  padding: clamp(16px, 2.6vw, 24px);
+
+  h2 {
+    color: tokens.$color-muted;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: responsive.$mobile-breakpoint) {
+    padding: clamp(13px, responsive.vw(16px), 21px);
+  }
+}
+
+.metric {
+  margin-block-start: 8px;
+  font-size: clamp(1.375rem, 4vw, 1.875rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+
+  span {
+    color: tokens.$color-muted;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+}
+
+.quickAction {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.historyHeading {
+  margin-block-end: 14px;
+  font-size: 1.125rem;
+  font-weight: 680;
+}
+
+.empty {
+  padding: 22px 18px;
+  color: tokens.$color-muted;
+  font-size: 0.875rem;
+}
+
+.recordList {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+
+  .empty + & {
+    margin-block-start: 12px;
+  }
+}
+
+.record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 14px;
+  padding-block: 16px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  & + & {
+    border-block-start: 1px solid tokens.$color-border;
+  }
+
+  time {
+    color: tokens.$color-muted;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  @media (max-width: responsive.$mobile-breakpoint) {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+
+    time {
+      grid-column: 2;
     }
   }
+}
+
+.recordKind {
+  color: tokens.$color-muted;
+}
+
+.diagnostics {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: 44px;
+  color: tokens.$color-muted;
+  font-size: 0.8125rem;
 }

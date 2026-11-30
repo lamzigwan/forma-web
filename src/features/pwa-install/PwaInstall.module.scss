@@ -10,8 +10,8 @@
   padding-inline: 14px;
   border: 1px solid tokens.$color-border;
   border-radius: 8px;
-  background: #16211b;
-  color: #e1ece5;
+  background: tokens.$color-surface;
+  color: tokens.$color-text;
   font-size: 0.875rem;
 
   &:hover,
@@ -41,7 +41,7 @@
   padding: 12px 16px;
   border: 1px solid tokens.$color-border;
   border-radius: 10px;
-  background: #19241e;
+  background: tokens.$color-surface;
   font-size: 0.875rem;
   line-height: 1.6;
 
