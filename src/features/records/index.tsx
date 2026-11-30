@@ -5,8 +5,6 @@ import { mealLabels, recordLabels, RecordKind } from "./data";
 import type { RecordEditorProps } from "./model";
 import styles from "./RecordEditor.module.scss";
 
-const trimText = (value: string) => value.trim();
-
 export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEditorProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -15,6 +13,7 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
   });
   const { errors, isSubmitting } = formState;
   const error = errors.root?.message
+    ?? getFieldState("kilograms", formState).error?.message
     ?? getFieldState("exercise", formState).error?.message
     ?? getFieldState("description", formState).error?.message;
 
@@ -52,12 +51,13 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
           <label className={styles.field}>
             体重（kg）
             <input
-              {...register("kilograms", { valueAsNumber: true })}
+              {...register("kilograms", {
+                valueAsNumber: true,
+                validate: (value) => value > 0 || "体重必须大于 0。",
+              })}
               type="number"
               inputMode="decimal"
-              min="1"
-              max="500"
-              step="0.1"
+              step="any"
               defaultValue={currentWeight}
               required
             />
@@ -69,10 +69,9 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
             <label className={styles.field}>
               动作名称
               <input
-                {...register("exercise", { required: "请输入训练动作。", setValueAs: trimText })}
+                {...register("exercise", { validate: (value) => value.trim() !== "" || "请输入训练动作。" })}
                 type="text"
                 placeholder="例如卧推"
-                maxLength={60}
                 required
               />
             </label>
@@ -80,22 +79,20 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
               <label className={styles.field}>
                 组数
                 <input
-                  {...register("sets", { valueAsNumber: true })}
+                  {...register("setCount", { valueAsNumber: true })}
                   type="number"
                   inputMode="numeric"
                   min="1"
-                  max="100"
                   required
                 />
               </label>
               <label className={styles.field}>
                 每组次数
                 <input
-                  {...register("reps", { valueAsNumber: true })}
+                  {...register("repetitionsPerSet", { valueAsNumber: true })}
                   type="number"
                   inputMode="numeric"
                   min="1"
-                  max="200"
                   required
                 />
               </label>
@@ -103,12 +100,11 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
             <label className={styles.field}>
               负重（kg，选填）
               <input
-                {...register("load", { setValueAs: (value: string) => value === "" ? undefined : Number(value) })}
+                {...register("loadKilograms", { setValueAs: (value: string) => value === "" ? undefined : Number(value) })}
                 type="number"
                 inputMode="decimal"
                 min="0"
-                max="1000"
-                step="0.1"
+                step="any"
               />
             </label>
           </>
@@ -128,9 +124,8 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
             <label className={styles.field}>
               饮食内容
               <textarea
-                {...register("description", { required: "请输入饮食内容。", setValueAs: trimText })}
+                {...register("description", { validate: (value) => value.trim() !== "" || "请输入饮食内容。" })}
                 rows={3}
-                maxLength={500}
                 required
               />
             </label>

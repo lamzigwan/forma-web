@@ -46,7 +46,7 @@ export const HomePage = () => {
   const weight = todayRecords.find((record) => record.kind === RecordKind.Weight);
   const meals = todayRecords.filter((record) => record.kind === RecordKind.Nutrition).length;
   const todayTrainingSetCount = todayRecords.reduce(
-    (total, record) => total + (record.kind === RecordKind.Training ? record.sets : 0),
+    (total, record) => total + (record.kind === RecordKind.Training ? record.setCount : 0),
     0,
   );
   const visibleRecords = showAll ? records : records.slice(0, recentRecordLimit);
@@ -72,8 +72,8 @@ export const HomePage = () => {
       return `${mealLabels[record.meal]} · ${record.description}`;
     }
 
-    const load = record.load === undefined ? "" : ` · ${record.load} kg`;
-    return `${record.exercise} · ${record.sets} 组 × ${record.reps} 次${load}`;
+    const loadText = record.loadKilograms === undefined ? "" : ` · ${record.loadKilograms} kg`;
+    return `${record.exercise} · ${record.setCount} 组 × ${record.repetitionsPerSet} 次${loadText}`;
   };
 
   return (
