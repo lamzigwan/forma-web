@@ -170,6 +170,10 @@
 }
 
 .empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 22px 18px;
   color: tokens.$color-muted;
   font-size: 0.875rem;
@@ -216,13 +220,4 @@
 
 .recordKind {
   color: tokens.$color-muted;
-}
-
-.diagnostics {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  min-block-size: 44px;
-  color: tokens.$color-muted;
-  font-size: 0.8125rem;
 }

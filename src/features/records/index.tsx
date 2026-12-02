@@ -9,7 +9,7 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const { register, handleSubmit, setError, clearErrors, getFieldState, formState } = useForm<RecordDraft>({
-    defaultValues: { kind },
+    defaultValues: kind === RecordKind.Weight ? { kind, kilograms: currentWeight } : { kind },
   });
   const { errors, isSubmitting } = formState;
   const error = errors.root?.message
@@ -58,7 +58,6 @@ export const RecordEditor = ({ kind, currentWeight, onSave, onClose }: RecordEdi
               type="number"
               inputMode="decimal"
               step="any"
-              defaultValue={currentWeight}
               required
             />
           </label>

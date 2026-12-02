@@ -5,7 +5,9 @@ export const usePwaInstall = () => {
   const [prompt, setPrompt] = useState<InstallPrompt>();
   const [guideOpen, setGuideOpen] = useState(false);
   const [installed, setInstalled] = useState(
-    () => window.matchMedia("(display-mode: standalone)").matches,
+    () =>
+      window.matchMedia("(display-mode: standalone)").matches
+      || Boolean((navigator as Navigator & { standalone?: boolean }).standalone),
   );
 
   useEffect(() => {

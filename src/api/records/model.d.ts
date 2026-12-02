@@ -8,8 +8,15 @@ export type RecordDraft =
       repetitionsPerSet: number;
       loadKilograms?: number;
     }
-  | { kind: RecordKind.Weight; kilograms: number }
-  | { kind: RecordKind.Nutrition; meal: MealKind; description: string };
+  | {
+      kind: RecordKind.Weight;
+      kilograms: number;
+    }
+  | {
+      kind: RecordKind.Nutrition;
+      meal: MealKind;
+      description: string;
+    };
 
 export type DailyRecord = RecordDraft & {
   id: number;
