@@ -1,10 +1,13 @@
 @use "@/styles/layout";
+@use "@/styles/responsive";
 @use "@/styles/tokens";
 
 .shell {
-  min-height: 100svh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100dvh;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-block-start: env(safe-area-inset-top);
 }
 
 .topbar {
@@ -13,8 +16,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 16px;
-  padding-block: 12px;
+  gap: 10px 16px;
+  padding-block: 10px;
   border-bottom: 1px solid tokens.$color-border;
 }
 
@@ -23,10 +26,57 @@
   align-items: center;
   min-block-size: 44px;
   gap: 10px;
+  font-size: clamp(16px, responsive.vw(17px), 18px);
   font-weight: 700;
   letter-spacing: -0.02em;
 
   img {
     border-radius: 8px;
   }
+}
+
+.content {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.tabPane {
+  block-size: 100%;
+  overflow-y: auto;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.tabbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid tokens.$color-border;
+  background: tokens.$color-surface;
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+.tabButton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-block-size: 56px;
+  padding-block: 6px;
+  border: 0;
+  background: transparent;
+  color: tokens.$color-muted;
+  font-size: clamp(11px, responsive.vw(12px), 13px);
+  font-weight: 600;
+
+  svg {
+    inline-size: clamp(18px, responsive.vw(20px), 22px);
+    block-size: clamp(18px, responsive.vw(20px), 22px);
+  }
+}
+
+.tabActive {
+  color: tokens.$color-accent;
 }

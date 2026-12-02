@@ -6,166 +6,145 @@
   @include layout.content-container;
 
   display: grid;
-  gap: clamp(24px, 4vw, 40px);
-  padding-block: clamp(28px, 5vw, 56px) 32px;
+  gap: clamp(20px, responsive.vw(24px), 28px);
+  padding-block: clamp(16px, responsive.vw(20px), 28px) 28px;
 }
 
 .pageHeading {
   display: flex;
-  align-items: end;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-}
+  gap: 12px;
 
-.pageHeading h1 {
-  margin-block-start: 8px;
-  font-size: clamp(2.5rem, 5.25vw, 3.75rem);
-  font-weight: 720;
-  letter-spacing: -0.055em;
-  line-height: 1.05;
+  h1 {
+    font-size: clamp(24px, responsive.vw(28px), 32px);
+    font-weight: 720;
+    letter-spacing: -0.03em;
+  }
 }
 
 .today {
   color: tokens.$color-muted;
-  font-size: 0.8125rem;
-}
-
-.historyLink,
-.quickAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 44px;
-  color: tokens.$color-accent;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
+  font-size: clamp(13px, responsive.vw(14px), 15px);
 }
 
 .overview {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 20px);
+  gap: clamp(10px, responsive.vw(12px), 14px);
+}
 
-  @media (max-width: responsive.$mobile-breakpoint) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.training,
+.quickCard,
+.empty,
+.recordList {
+  border: 1px solid tokens.$color-border;
+  border-radius: 18px;
+  background: tokens.$color-surface;
 }
 
 .training {
   display: flex;
   align-items: center;
-  min-block-size: 320px;
-  padding: clamp(24px, 4vw, 48px);
-  border: 1px solid tokens.$color-border;
-  border-radius: 28px;
-  background:
-    linear-gradient(90deg, #111827ed 8%, #11182791 56%, #11182714 100%),
-    #141b29 url("/training-cover.webp") center right / cover no-repeat;
-
-  @media (max-width: responsive.$mobile-breakpoint) {
-    min-block-size: clamp(208px, responsive.vw(228px), 270px);
-    padding: clamp(20px, responsive.vw(24px), 30px);
-    border-radius: 24px;
-  }
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(16px, responsive.vw(18px), 22px) clamp(16px, responsive.vw(20px), 24px);
 }
 
-.trainingBody {
-  h2 {
-    font-size: clamp(1.75rem, 4vw, 2.5rem);
-    font-weight: 720;
-    line-height: 1.15;
-  }
+.trainingInfo {
+  display: grid;
+  gap: 6px;
 
-  p {
-    margin-block: 10px 24px;
-    color: #c7cfdd;
-    font-size: 0.875rem;
+  h2 {
+    color: tokens.$color-muted;
+    font-size: clamp(12px, responsive.vw(13px), 14px);
+    font-weight: 600;
   }
 }
 
 .primary {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-block-size: 46px;
-  padding-inline: 16px;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: clamp(14px, responsive.vw(16px), 18px);
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: tokens.$color-accent;
   color: tokens.$color-accent-ink;
-  font-weight: 720;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
+  font-weight: 700;
+  white-space: nowrap;
 
   &:hover {
-    background: #c0d2ff;
+    background: tokens.$color-accent-hover;
+  }
+
+  &:disabled {
+    opacity: 0.5;
   }
 }
 
 .quickRecords {
   display: grid;
-  grid-template-rows: repeat(2, 1fr);
-  gap: clamp(12px, 2vw, 20px);
-
-  @media (max-width: responsive.$mobile-breakpoint) {
-    grid-template-rows: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.quickCard,
-.empty,
-.recordList {
-  border: 1px solid tokens.$color-border;
-  border-radius: 20px;
-  background: tokens.$color-surface;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, responsive.vw(12px), 14px);
 }
 
 .quickCard {
   display: flex;
   flex-direction: column;
-  align-items: start;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: clamp(16px, 2.6vw, 24px);
+  gap: 12px;
+  padding: clamp(14px, responsive.vw(16px), 20px) clamp(14px, responsive.vw(18px), 22px);
 
   h2 {
     color: tokens.$color-muted;
-    font-size: 0.875rem;
+    font-size: clamp(12px, responsive.vw(13px), 14px);
     font-weight: 600;
-  }
-
-  @media (max-width: responsive.$mobile-breakpoint) {
-    padding: clamp(13px, responsive.vw(16px), 21px);
   }
 }
 
 .metric {
-  margin-block-start: 8px;
-  font-size: clamp(1.375rem, 4vw, 1.875rem);
-  font-weight: 650;
+  margin-block-start: 6px;
+  font-size: clamp(22px, responsive.vw(24px), 28px);
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 
   span {
     color: tokens.$color-muted;
-    font-size: 0.8125rem;
+    font-size: clamp(12px, responsive.vw(13px), 14px);
     font-weight: 500;
   }
 }
 
 .quickAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
   padding: 0;
   border: 0;
   background: transparent;
+  color: tokens.$color-accent;
+  font-size: clamp(12px, responsive.vw(13px), 14px);
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 12px;
 }
 
 .historyHeading {
-  margin-block-end: 14px;
-  font-size: 1.125rem;
+  font-size: clamp(15px, responsive.vw(16px), 18px);
   font-weight: 680;
 }
 
@@ -174,28 +153,42 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 22px 18px;
+  padding: 20px 18px;
   color: tokens.$color-muted;
-  font-size: 0.875rem;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
+}
+
+.timeline {
+  display: grid;
+  gap: 16px;
+}
+
+.dayGroup {
+  display: grid;
+  gap: 8px;
+}
+
+.dayLabel {
+  margin: 0;
+  color: tokens.$color-muted;
+  font-size: clamp(11px, responsive.vw(12px), 13px);
+  font-weight: 600;
+  padding-inline-start: 4px;
 }
 
 .recordList {
   margin: 0;
   padding: 0 16px;
   list-style: none;
-
-  .empty + & {
-    margin-block-start: 12px;
-  }
 }
 
 .record {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 14px;
-  padding-block: 16px;
-  font-size: 0.875rem;
+  align-items: center;
+  gap: 10px;
+  padding-block: 14px;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
   overflow-wrap: anywhere;
 
   & + & {
@@ -204,20 +197,17 @@
 
   time {
     color: tokens.$color-muted;
-    font-size: 0.75rem;
+    font-size: clamp(11px, responsive.vw(12px), 13px);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-
-  @media (max-width: responsive.$mobile-breakpoint) {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 4px 12px;
-
-    time {
-      grid-column: 2;
-    }
   }
 }
 
 .recordKind {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: tokens.$color-inset;
   color: tokens.$color-muted;
+  font-size: clamp(11px, responsive.vw(12px), 13px);
+  white-space: nowrap;
 }

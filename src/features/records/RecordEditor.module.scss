@@ -1,3 +1,4 @@
+@use "@/styles/responsive";
 @use "@/styles/tokens";
 
 .dialog {
@@ -36,7 +37,7 @@
   margin-block-end: 12px;
 
   h2 {
-    font-size: 1.25rem;
+    font-size: clamp(18px, responsive.vw(20px), 22px);
   }
 }
 
@@ -55,7 +56,7 @@
   display: grid;
   gap: 7px;
   min-inline-size: 0;
-  font-size: 0.875rem;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
 
   input,
   select,
@@ -69,7 +70,7 @@
     background: tokens.$color-inset;
     color: tokens.$color-text;
     font: inherit;
-    font-size: 1rem;
+    font-size: clamp(16px, responsive.vw(16px), 17px);
 
     &:focus-visible {
       outline: 2px solid tokens.$color-accent;
@@ -104,6 +105,6 @@
 
 .error {
   color: tokens.$color-error;
-  font-size: 0.875rem;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
   line-height: 1.5;
 }

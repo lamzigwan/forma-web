@@ -1,0 +1,193 @@
+@use "@/styles/layout";
+@use "@/styles/responsive";
+@use "@/styles/tokens";
+
+.panel {
+  @include layout.content-container;
+
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.messages {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, responsive.vw(14px), 16px);
+  padding-block: clamp(16px, responsive.vw(20px), 28px) 16px;
+}
+
+.empty {
+  margin: auto 0;
+  display: grid;
+  gap: clamp(14px, responsive.vw(16px), 18px);
+  justify-items: center;
+  text-align: center;
+  padding-block: 24px;
+}
+
+.emptyText {
+  max-inline-size: 32ch;
+  color: tokens.$color-muted;
+  font-size: clamp(14px, responsive.vw(15px), 16px);
+  line-height: 1.6;
+}
+
+.retryButton {
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border: 1px solid tokens.$color-border;
+  border-radius: 12px;
+  background: tokens.$color-surface;
+  color: tokens.$color-accent;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
+  font-weight: 600;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-inline-size: 480px;
+}
+
+.suggestionChip {
+  min-block-size: 40px;
+  padding: 8px 14px;
+  border: 1px solid tokens.$color-border;
+  border-radius: 999px;
+  background: tokens.$color-surface;
+  color: tokens.$color-text;
+  font-size: clamp(12px, responsive.vw(13px), 14px);
+  line-height: 1.3;
+
+  &:hover {
+    border-color: tokens.$color-accent;
+  }
+}
+
+.bubbleRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.userRow {
+  align-items: flex-end;
+}
+
+.assistantRow {
+  align-items: flex-start;
+}
+
+.bubble {
+  max-inline-size: min(85%, 620px);
+  padding: clamp(10px, responsive.vw(12px), 14px) clamp(13px, responsive.vw(15px), 17px);
+  border-radius: 18px;
+  font-size: clamp(14px, responsive.vw(15px), 16px);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.userBubble {
+  background: tokens.$color-user-bubble;
+  border: 1px solid tokens.$color-user-bubble-border;
+  border-end-end-radius: 6px;
+}
+
+.assistantBubble {
+  background: tokens.$color-surface;
+  border: 1px solid tokens.$color-border;
+  border-end-start-radius: 6px;
+}
+
+.thinking {
+  color: tokens.$color-muted;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-inline-size: min(85%, 620px);
+}
+
+.actionTag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: tokens.$color-tag-bg;
+  border: 1px solid tokens.$color-tag-border;
+  color: tokens.$color-accent;
+  font-size: clamp(11px, responsive.vw(12px), 13px);
+  line-height: 1.4;
+}
+
+.composer {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px 14px;
+  background: tokens.$color-background;
+}
+
+.sendError {
+  color: tokens.$color-error;
+  font-size: clamp(12px, responsive.vw(13px), 14px);
+}
+
+.inputShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid tokens.$color-border;
+  border-radius: 18px;
+  background: tokens.$color-surface;
+
+  &:focus-within {
+    border-color: tokens.$color-accent;
+  }
+
+  textarea {
+    min-block-size: 36px;
+    max-block-size: 120px;
+    padding-block: 6px;
+    border: 0;
+    background: transparent;
+    color: tokens.$color-text;
+    font: inherit;
+    font-size: clamp(16px, responsive.vw(16px), 17px);
+    line-height: 1.45;
+    field-sizing: content;
+    resize: none;
+
+    &::placeholder {
+      color: tokens.$color-muted;
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.sendButton {
+  min-inline-size: 64px;
+  min-block-size: 40px;
+  padding-inline: 16px;
+  border: 0;
+  border-radius: 14px;
+  background: tokens.$color-accent;
+  color: tokens.$color-accent-ink;
+  font-size: clamp(13px, responsive.vw(14px), 15px);
+  font-weight: 700;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}

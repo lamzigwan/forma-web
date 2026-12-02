@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://setline-api.vercel.app/api/:path*"
+      "destination": "https://forma-api.vercel.app/api/:path*"
     }
   ]
 }

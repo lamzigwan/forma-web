@@ -33,5 +33,5 @@ export const useRecords = () => {
     await fetchRecords();
   };
 
-  return { records, loadState, reloadRecords, saveRecord };
+  return { records, loadState, refreshRecords: fetchRecords, reloadRecords, saveRecord };
 };

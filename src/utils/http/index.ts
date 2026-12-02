@@ -22,8 +22,10 @@ const get = async <Data = unknown>(url: string, options?: RequestOptions): Promi
   return response.json() as Promise<Data>;
 };
 
-const post = async (url: string, body: unknown, options?: RequestOptions): Promise<void> => {
-  await request(url, { ...options, method: "POST", body: JSON.stringify(body) });
+const post = async <Data = void>(url: string, body: unknown, options?: RequestOptions): Promise<Data> => {
+  const response = await request(url, { ...options, method: "POST", body: JSON.stringify(body) });
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as Data;
 };
 
 export const http = { get, post };
