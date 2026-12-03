@@ -1,0 +1,97 @@
+@use "@/styles/responsive";
+@use "@/styles/tokens";
+
+.screen {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  padding: clamp(20px, responsive.vw(24px), 32px);
+  padding-block-start: calc(env(safe-area-inset-top) + 20px);
+  padding-block-end: calc(env(safe-area-inset-bottom) + 20px);
+  background: tokens.$color-background;
+}
+
+.card {
+  display: grid;
+  gap: 20px;
+  inline-size: min(100%, 360px);
+  padding: clamp(24px, responsive.vw(28px), 32px) clamp(20px, responsive.vw(24px), 28px);
+  border: 1px solid tokens.$color-border;
+  border-radius: 24px;
+  background: tokens.$color-surface;
+}
+
+.brand {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+
+  img {
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  h1 {
+    font-size: clamp(22px, responsive.vw(24px), 26px);
+    font-weight: 680;
+    letter-spacing: -0.02em;
+  }
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+
+  label {
+    color: tokens.$color-muted;
+    font-size: clamp(12px, responsive.vw(13px), 14px);
+    font-weight: 500;
+  }
+
+  input {
+    min-block-size: 46px;
+    padding: 0 14px;
+    border: 1px solid tokens.$color-border;
+    border-radius: 14px;
+    background: tokens.$color-inset;
+    color: tokens.$color-text;
+    font: inherit;
+    font-size: clamp(16px, responsive.vw(16px), 17px);
+
+    &:focus {
+      outline: 2px solid tokens.$color-accent;
+      outline-offset: -1px;
+    }
+  }
+}
+
+.error {
+  color: tokens.$color-error;
+  font-size: clamp(12px, responsive.vw(13px), 14px);
+}
+
+.submit {
+  min-block-size: 46px;
+  margin-block-start: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: tokens.$color-text;
+  color: tokens.$color-background;
+  font-size: clamp(15px, responsive.vw(15px), 16px);
+  font-weight: 650;
+
+  &:hover:not(:disabled) {
+    background: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,115 @@
+@use "@/styles/responsive";
+@use "@/styles/tokens";
+
+.card {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, responsive.vw(18px), 20px);
+  border: 1px solid tokens.$color-border;
+  border-radius: 20px;
+  background: tokens.$color-surface;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  h2 {
+    font-size: clamp(14px, responsive.vw(15px), 16px);
+    font-weight: 650;
+  }
+}
+
+.delta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: tokens.$color-tag-bg;
+  color: tokens.$color-accent;
+  font-size: clamp(11px, responsive.vw(12px), 13px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.rangeTabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: tokens.$color-inset;
+}
+
+.rangeButton {
+  position: relative;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: tokens.$color-muted;
+  font-size: clamp(11px, responsive.vw(12px), 13px);
+  font-weight: 600;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
+  }
+}
+
+.rangeActive {
+  background: tokens.$color-surface-high;
+  color: tokens.$color-text;
+}
+
+.chart {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: tokens.$color-border;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.linePath {
+  fill: none;
+  stroke: tokens.$color-accent;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  fill: tokens.$color-surface;
+  stroke: tokens.$color-accent;
+  stroke-width: 2;
+}
+
+.pointLatest {
+  fill: tokens.$color-accent;
+  stroke: tokens.$color-surface;
+  stroke-width: 2;
+}
+
+.axisLabel {
+  fill: tokens.$color-muted;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  padding-block: 24px;
+  color: tokens.$color-muted;
+  font-size: clamp(12px, responsive.vw(13px), 14px);
+  text-align: center;
+}

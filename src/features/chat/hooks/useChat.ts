@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listChatMessages, sendChatMessage } from "@/api/chat";
+import { listChatMessages, streamChatMessage } from "@/api/chat";
 import type { ChatMessage } from "@/api/chat/model";
 import { ChatLoadState, ChatSendResult } from "@/features/chat/data";
 
@@ -8,14 +8,14 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
   const [loadState, setLoadState] = useState<ChatLoadState>(ChatLoadState.Loading);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
-  const [latestAssistantId, setLatestAssistantId] = useState<number>();
+  const [streamingKey, setStreamingKey] = useState<string>();
   const sendingRef = useRef(false);
   const tempIdRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const fetchMessages = useCallback(async () => {
     try {
       setMessages(await listChatMessages());
-      setLatestAssistantId(undefined);
       setLoadState(ChatLoadState.Ready);
     } catch {
       setLoadState(ChatLoadState.Error);
@@ -29,6 +29,10 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     })();
   }, [fetchMessages]);
 
+  useEffect(() => () => {
+    abortControllerRef.current?.abort();
+  }, []);
+
   const reloadMessages = async () => {
     setLoadState(ChatLoadState.Loading);
     await fetchMessages();
@@ -40,36 +44,88 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     if (sendingRef.current) return ChatSendResult.Busy;
 
     sendingRef.current = true;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     tempIdRef.current -= 1;
-    const tempId = tempIdRef.current;
-    const clientKey = `local-${-tempId}`;
-    const optimisticMessage: ChatMessage = {
-      id: tempId,
+    const userTempId = tempIdRef.current;
+    const userClientKey = `local-u-${-userTempId}`;
+    tempIdRef.current -= 1;
+    const assistantTempId = tempIdRef.current;
+    const assistantClientKey = `local-a-${-assistantTempId}`;
+
+    const optimisticUser: ChatMessage = {
+      id: userTempId,
       role: "user",
       content: content.trim() === "" ? "[图片]" : content,
       actions: [],
       createdAt: Date.now(),
       imagePreview: image,
-      clientKey,
+      clientKey: userClientKey,
+    };
+    const streamingAssistant: ChatMessage = {
+      id: assistantTempId,
+      role: "assistant",
+      content: "",
+      actions: [],
+      createdAt: Date.now(),
+      clientKey: assistantClientKey,
     };
 
+    let receivedAction = false;
     setSending(true);
     setSendFailed(false);
-    setMessages((previous) => [...previous, optimisticMessage]);
+    setStreamingKey(assistantClientKey);
+    setMessages((previous) => [...previous, optimisticUser, streamingAssistant]);
 
     try {
-      const exchange = await sendChatMessage(content, image);
+      const exchange = await streamChatMessage(
+        content,
+        image,
+        {
+          onAction: (action) => {
+            receivedAction = true;
+            setMessages((previous) =>
+              previous.map((item) =>
+                item.clientKey === assistantClientKey ? { ...item, actions: [...item.actions, action] } : item,
+              ),
+            );
+          },
+          onDelta: (text) => {
+            setMessages((previous) =>
+              previous.map((item) =>
+                item.clientKey === assistantClientKey ? { ...item, content: item.content + text } : item,
+              ),
+            );
+          },
+          onReset: () => {
+            setMessages((previous) =>
+              previous.map((item) => (item.clientKey === assistantClientKey ? { ...item, content: "" } : item)),
+            );
+          },
+        },
+        controller.signal,
+      );
+
+      if (controller.signal.aborted) return ChatSendResult.Busy;
+
       const savedUserMessage: ChatMessage = {
         ...exchange.userMessage,
         imagePreview: image,
-        clientKey,
+        clientKey: userClientKey,
       };
-      setLatestAssistantId(exchange.assistantMessage.id);
-      setMessages((previous) => [
-        ...previous.filter((item) => item.id !== tempId),
-        savedUserMessage,
-        exchange.assistantMessage,
-      ]);
+      const savedAssistantMessage: ChatMessage = {
+        ...exchange.assistantMessage,
+        clientKey: assistantClientKey,
+      };
+
+      setMessages((previous) =>
+        previous.map((item) => {
+          if (item.clientKey === userClientKey) return savedUserMessage;
+          if (item.clientKey === assistantClientKey) return savedAssistantMessage;
+          return item;
+        }),
+      );
       setLoadState(ChatLoadState.Ready);
 
       if (exchange.assistantMessage.actions.length > 0) {
@@ -78,12 +134,25 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
 
       return ChatSendResult.Sent;
     } catch {
-      setMessages((previous) => previous.filter((item) => item.id !== tempId));
+      if (controller.signal.aborted) return ChatSendResult.Busy;
+
+      setMessages((previous) =>
+        previous.filter((item) => item.clientKey !== userClientKey && item.clientKey !== assistantClientKey),
+      );
       setSendFailed(true);
+      if (receivedAction) {
+        onRecordsChanged().catch(() => {});
+      }
       return ChatSendResult.Failed;
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       sendingRef.current = false;
-      setSending(false);
+      if (!controller.signal.aborted) {
+        setSending(false);
+        setStreamingKey(undefined);
+      }
     }
   };
 
@@ -92,7 +161,7 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     loadState,
     sending,
     sendFailed,
-    latestAssistantId,
+    streamingKey,
     clearSendError,
     reloadMessages,
     sendMessage,

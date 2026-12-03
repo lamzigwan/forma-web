@@ -1,14 +1,16 @@
 import { useState } from "react";
+import type { AuthUser } from "@/api/auth/model";
+import { LoginScreen } from "@/features/auth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ChatPanel } from "@/features/chat";
-import { PwaInstall } from "@/features/pwa-install";
 import { useRecords } from "@/features/records/hooks/useRecords";
 import { HomePage } from "@/pages/home";
 import { AppTab } from "./data";
 import styles from "./App.module.scss";
 
-export const App = () => {
+const AuthenticatedApp = ({ user, onLogout }: { user: AuthUser; onLogout: () => void }) => {
   const [activeTab, setActiveTab] = useState<AppTab>(AppTab.Chat);
-  const { records, loadState, refreshRecords, reloadRecords, saveRecord, removeRecord } = useRecords();
+  const { records, loadState, refreshRecords, reloadRecords, removeRecord } = useRecords();
 
   return (
     <div className={styles.shell}>
@@ -17,7 +19,12 @@ export const App = () => {
           <img alt="" src="/forma-192.png" width={28} height={28} />
           Forma
         </span>
-        <PwaInstall />
+        <div className={styles.account}>
+          <span className={styles.userName}>{user.displayName}</span>
+          <button className={styles.logoutButton} type="button" onClick={onLogout}>
+            退出
+          </button>
+        </div>
       </header>
 
       <div className={styles.content}>
@@ -25,13 +32,7 @@ export const App = () => {
           <ChatPanel active={activeTab === AppTab.Chat} onRecordsChanged={refreshRecords} />
         </div>
         <div className={styles.tabPane} hidden={activeTab !== AppTab.Records}>
-          <HomePage
-            records={records}
-            loadState={loadState}
-            onReload={reloadRecords}
-            onSave={saveRecord}
-            onDelete={removeRecord}
-          />
+          <HomePage records={records} loadState={loadState} onReload={reloadRecords} onDelete={removeRecord} />
         </div>
       </div>
 
@@ -74,4 +75,28 @@ export const App = () => {
       </nav>
     </div>
   );
+};
+
+export const App = () => {
+  const { user, checking, sessionError, retrySession, signIn, signOut } = useAuth();
+
+  if (checking) return <div className={styles.loadingScreen} aria-busy="true" />;
+  if (sessionError) {
+    return (
+      <main className={styles.retryScreen}>
+        <p role="alert">无法连接服务器，请检查网络后重试。</p>
+        <div className={styles.retryActions}>
+          <button className={styles.retryButton} type="button" onClick={retrySession}>
+            重试
+          </button>
+          <button className={styles.logoutButton} type="button" onClick={signOut}>
+            切换账号
+          </button>
+        </div>
+      </main>
+    );
+  }
+  if (!user) return <LoginScreen onLogin={signIn} />;
+
+  return <AuthenticatedApp key={user.id} user={user} onLogout={signOut} />;
 };

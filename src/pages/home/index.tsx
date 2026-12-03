@@ -3,7 +3,6 @@ import utc from "dayjs/plugin/utc";
 import "dayjs/locale/zh-cn";
 import { useState } from "react";
 import type { DailyRecord } from "@/api/records/model";
-import { RecordEditor } from "@/features/records";
 import {
   mealLabels,
   recordLabels,
@@ -11,6 +10,7 @@ import {
   RecordKind,
   RecordLoadState,
 } from "@/features/records/data";
+import { WeightTrendChart } from "./components/WeightTrendChart";
 import { recentRecordLimit, recordUtcOffsetHours } from "./data";
 import type { HomePageProps } from "./model";
 import styles from "./HomePage.module.scss";
@@ -31,16 +31,10 @@ const describeRecord = (record: DailyRecord) => {
   return `${record.exercise} · ${record.setCount} 组 × ${record.repetitionsPerSet} 次${loadText}`;
 };
 
-export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: HomePageProps) => {
-  const [recordEditorKind, setRecordEditorKind] = useState<RecordKind>();
+export const HomePage = ({ records, loadState, onReload, onDelete }: HomePageProps) => {
   const [showAll, setShowAll] = useState(false);
   const [deletingId, setDeletingId] = useState<number>();
   const [deleteError, setDeleteError] = useState(false);
-
-  const openRecordEditor = (kind: RecordKind) => {
-    setDeleteError(false);
-    setRecordEditorKind(kind);
-  };
 
   const handleReload = () => {
     setDeleteError(false);
@@ -68,7 +62,9 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
   const todayRecords = records.filter((record) => record.recordDate === today);
   const loading = loadState === RecordLoadState.Loading;
   const emptyMetric = loadState === RecordLoadState.Ready ? "未记录" : "—";
-  const todayWeightRecord = todayRecords.find((record) => record.kind === RecordKind.Weight);
+  const latestWeightRecord = records.find(
+    (record): record is Extract<DailyRecord, { kind: RecordKind.Weight }> => record.kind === RecordKind.Weight,
+  );
   const todayNutritionCount = todayRecords.filter((record) => record.kind === RecordKind.Nutrition).length;
   const todayTrainingSetCount = todayRecords.reduce(
     (total, record) => total + (record.kind === RecordKind.Training ? record.setCount : 0),
@@ -95,84 +91,51 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
     });
   }
 
-  const quickCards = [
+  const summaryItems = [
     {
-      kind: RecordKind.Weight,
-      value: todayWeightRecord?.kilograms,
+      label: "最新体重",
+      value: latestWeightRecord?.kilograms,
       unit: "kg",
-      action: todayWeightRecord ? "修改" : "记录",
     },
     {
-      kind: RecordKind.Nutrition,
+      label: "今日训练",
+      value: todayTrainingSetCount || undefined,
+      unit: "组",
+    },
+    {
+      label: "今日饮食",
       value: todayNutritionCount || undefined,
       unit: "条",
-      action: "记录",
     },
   ];
 
   return (
     <main className={styles.workspace}>
       <header className={styles.pageHeading}>
-        <h1>今天</h1>
+        <h1>记录</h1>
         <time className={styles.today} dateTime={today}>
           {now.format("M月D日 dddd")}
         </time>
       </header>
 
-      <div className={styles.overview}>
-        <section className={styles.training} aria-labelledby="training-heading">
-          <div className={styles.trainingInfo}>
-            <h2 id="training-heading">今日训练</h2>
+      <div className={styles.summaryGrid}>
+        {summaryItems.map(({ label, value, unit }) => (
+          <section key={label} className={styles.summaryCard}>
+            <h2>{label}</h2>
             <p className={styles.metric}>
-              {todayTrainingSetCount ? (
-                <>
-                  {todayTrainingSetCount} <span>组</span>
-                </>
-              ) : (
+              {value === undefined ? (
                 emptyMetric
+              ) : (
+                <>
+                  {value} <span>{unit}</span>
+                </>
               )}
             </p>
-          </div>
-          <button
-            className={styles.primary}
-            type="button"
-            disabled={loading}
-            onClick={() => openRecordEditor(RecordKind.Training)}
-          >
-            ＋ 记录训练
-          </button>
-        </section>
-
-        <div className={styles.quickRecords}>
-          {quickCards.map(({ kind, value, unit, action }) => {
-            const headingId = `record-${kind}-heading`;
-            return (
-              <section key={kind} className={styles.quickCard} aria-labelledby={headingId}>
-                <div>
-                  <h2 id={headingId}>{recordLabels[kind]}</h2>
-                  <p className={styles.metric}>
-                    {value === undefined ? (
-                      emptyMetric
-                    ) : (
-                      <>
-                        {value} <span>{unit}</span>
-                      </>
-                    )}
-                  </p>
-                </div>
-                <button
-                  className={styles.quickAction}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => openRecordEditor(kind)}
-                >
-                  {action}{recordLabels[kind]} →
-                </button>
-              </section>
-            );
-          })}
-        </div>
+          </section>
+        ))}
       </div>
+
+      <WeightTrendChart records={records} loadState={loadState} today={today} />
 
       <section aria-labelledby="records-heading" aria-busy={loading}>
         <div className={styles.sectionHeader}>
@@ -181,7 +144,7 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
           </h2>
           {records.length > recentRecordLimit && (
             <button
-              className={styles.quickAction}
+              className={styles.linkAction}
               type="button"
               onClick={() => setShowAll((expanded) => !expanded)}
             >
@@ -200,7 +163,7 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
           <div className={styles.empty} role={loadState === RecordLoadState.Error ? "alert" : undefined}>
             <span>{recordStatusMessages[loadState]}</span>
             {loadState === RecordLoadState.Error && (
-              <button className={styles.quickAction} type="button" onClick={handleReload}>
+              <button className={styles.linkAction} type="button" onClick={handleReload}>
                 重试
               </button>
             )}
@@ -237,15 +200,6 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
           </div>
         )}
       </section>
-
-      {recordEditorKind !== undefined && (
-        <RecordEditor
-          kind={recordEditorKind}
-          currentWeight={todayWeightRecord?.kilograms}
-          onSave={onSave}
-          onClose={() => setRecordEditorKind(undefined)}
-        />
-      )}
     </main>
   );
 };

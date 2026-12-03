@@ -14,3 +14,9 @@ export type ChatExchange = {
   userMessage: ChatMessage; // 用户消息
   assistantMessage: ChatMessage; // AI 回复
 };
+
+export type ChatStreamHandlers = {
+  onAction?: (action: string) => void; // 工具执行回调
+  onDelta?: (text: string) => void; // 流式文本增量回调
+  onReset?: () => void; // 工具轮重置文本回调
+};

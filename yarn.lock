@@ -1444,11 +1444,6 @@ react-dom@^19.2.0:
   dependencies:
     scheduler "^0.28.0"
 
-react-hook-form@^7.92.0:
-  version "7.92.0"
-  resolved "https://registry.npmjs.org/react-hook-form/-/react-hook-form-7.92.0.tgz#6d4ef30192906d7f2318ff57eef17e83e35b09f1"
-  integrity sha512-O5ILyY5fYHN7N13Pfxpe55KboyNFsJdM03BHpshQkClJd8raugiAUGY7VjifITrfhVxyx81ko25azXCoayhf1w==
-
 react-markdown@^10.1.0:
   version "10.1.0"
   resolved "https://registry.npmmirror.com/react-markdown/-/react-markdown-10.1.0.tgz#e22bc20faddbc07605c15284255653c0f3bad5ca"

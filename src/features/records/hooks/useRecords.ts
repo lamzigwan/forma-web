@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { deleteRecord, listRecords, submitRecord } from "@/api/records";
-import type { DailyRecord, RecordDraft } from "@/api/records/model";
+import { deleteRecord, listRecords } from "@/api/records";
+import type { DailyRecord } from "@/api/records/model";
 import { RecordLoadState } from "@/features/records/data";
 
 export const useRecords = () => {
@@ -28,11 +28,6 @@ export const useRecords = () => {
     await fetchRecords();
   };
 
-  const saveRecord = async (draft: RecordDraft) => {
-    await submitRecord(draft);
-    await fetchRecords();
-  };
-
   const removeRecord = async (id: number) => {
     try {
       await deleteRecord(id);
@@ -47,5 +42,5 @@ export const useRecords = () => {
     await fetchRecords();
   };
 
-  return { records, loadState, refreshRecords: fetchRecords, reloadRecords, saveRecord, removeRecord };
+  return { records, loadState, refreshRecords: fetchRecords, reloadRecords, removeRecord };
 };

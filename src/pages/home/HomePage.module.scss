@@ -6,7 +6,7 @@
   @include layout.content-container;
 
   display: grid;
-  gap: clamp(20px, responsive.vw(24px), 28px);
+  gap: clamp(18px, responsive.vw(20px), 24px);
   padding-block: clamp(16px, responsive.vw(20px), 28px) 28px;
 }
 
@@ -28,13 +28,13 @@
   font-size: clamp(13px, responsive.vw(14px), 15px);
 }
 
-.overview {
+.summaryGrid {
   display: grid;
-  gap: clamp(10px, responsive.vw(12px), 14px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, responsive.vw(10px), 12px);
 }
 
-.training,
-.quickCard,
+.summaryCard,
 .empty,
 .recordList {
   border: 1px solid tokens.$color-border;
@@ -42,84 +42,32 @@
   background: tokens.$color-surface;
 }
 
-.training {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: clamp(16px, responsive.vw(18px), 22px) clamp(16px, responsive.vw(20px), 24px);
-}
-
-.trainingInfo {
+.summaryCard {
   display: grid;
   gap: 6px;
+  padding: clamp(12px, responsive.vw(14px), 16px);
 
   h2 {
     color: tokens.$color-muted;
-    font-size: clamp(12px, responsive.vw(13px), 14px);
-    font-weight: 600;
-  }
-}
-
-.primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 44px;
-  padding-inline: clamp(14px, responsive.vw(16px), 18px);
-  border: 0;
-  border-radius: 12px;
-  background: tokens.$color-accent;
-  color: tokens.$color-accent-ink;
-  font-size: clamp(13px, responsive.vw(14px), 15px);
-  font-weight: 700;
-  white-space: nowrap;
-
-  &:hover {
-    background: tokens.$color-accent-hover;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-  }
-}
-
-.quickRecords {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(10px, responsive.vw(12px), 14px);
-}
-
-.quickCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: clamp(14px, responsive.vw(16px), 20px) clamp(14px, responsive.vw(18px), 22px);
-
-  h2 {
-    color: tokens.$color-muted;
-    font-size: clamp(12px, responsive.vw(13px), 14px);
+    font-size: clamp(11px, responsive.vw(12px), 13px);
     font-weight: 600;
   }
 }
 
 .metric {
-  margin-block-start: 6px;
-  font-size: clamp(22px, responsive.vw(24px), 28px);
+  font-size: clamp(18px, responsive.vw(20px), 24px);
   font-weight: 680;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 
   span {
     color: tokens.$color-muted;
-    font-size: clamp(12px, responsive.vw(13px), 14px);
+    font-size: clamp(11px, responsive.vw(12px), 13px);
     font-weight: 500;
   }
 }
 
-.quickAction {
+.linkAction {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -130,10 +78,6 @@
   color: tokens.$color-accent;
   font-size: clamp(12px, responsive.vw(13px), 14px);
   font-weight: 600;
-
-  &:disabled {
-    opacity: 0.5;
-  }
 }
 
 .sectionHeader {
