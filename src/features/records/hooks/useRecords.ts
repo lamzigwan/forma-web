@@ -34,7 +34,16 @@ export const useRecords = () => {
   };
 
   const removeRecord = async (id: number) => {
-    await deleteRecord(id);
+    try {
+      await deleteRecord(id);
+    } catch (error) {
+      if (error instanceof Error && error.message === "HTTP 404") {
+        await fetchRecords();
+        return;
+      }
+      throw error;
+    }
+
     await fetchRecords();
   };
 

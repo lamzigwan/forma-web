@@ -1,7 +1,7 @@
 @use "responsive";
 
 @mixin content-container {
-  inline-size: min(100% - 48px, 1040px);
+  inline-size: min(100% - 48px, 760px);
   margin-inline: auto;
 
   @media (max-width: responsive.$mobile-breakpoint) {

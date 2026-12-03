@@ -7,7 +7,6 @@
 
   display: grid;
   gap: clamp(20px, responsive.vw(24px), 28px);
-  max-inline-size: 760px;
   padding-block: clamp(16px, responsive.vw(20px), 28px) 28px;
 }
 
@@ -149,6 +148,12 @@
   font-weight: 680;
 }
 
+.deleteError {
+  margin-block-end: 10px;
+  color: tokens.$color-error;
+  font-size: clamp(12px, responsive.vw(13px), 14px);
+}
+
 .empty {
   display: flex;
   align-items: center;
@@ -217,14 +222,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: -10px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: tokens.$color-muted;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
 
   &:hover:not(:disabled) {

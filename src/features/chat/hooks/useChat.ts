@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listChatMessages, sendChatMessage } from "@/api/chat";
 import type { ChatMessage } from "@/api/chat/model";
 import { ChatLoadState } from "@/features/chat/data";
@@ -8,6 +8,8 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
   const [loadState, setLoadState] = useState<ChatLoadState>(ChatLoadState.Loading);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  const sendingRef = useRef(false);
+  const tempIdRef = useRef(0);
 
   const fetchMessages = useCallback(async () => {
     try {
@@ -30,8 +32,14 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     await fetchMessages();
   };
 
+  const clearSendError = () => setSendFailed(false);
+
   const sendMessage = async (content: string, image?: string) => {
-    const tempId = -Date.now();
+    if (sendingRef.current) return false;
+
+    sendingRef.current = true;
+    tempIdRef.current -= 1;
+    const tempId = tempIdRef.current;
     const optimisticMessage: ChatMessage = {
       id: tempId,
       role: "user",
@@ -68,9 +76,10 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
       setSendFailed(true);
       return false;
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
 
-  return { messages, loadState, sending, sendFailed, reloadMessages, sendMessage };
+  return { messages, loadState, sending, sendFailed, clearSendError, reloadMessages, sendMessage };
 };

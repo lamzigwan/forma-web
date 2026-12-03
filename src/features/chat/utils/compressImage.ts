@@ -7,11 +7,18 @@ export const compressImage = (file: File): Promise<string> =>
     const image = new Image();
 
     image.onload = () => {
+      const canvas = document.createElement("canvas");
       try {
-        const scale = Math.min(1, maxImageDimension / Math.max(image.width, image.height));
-        const width = Math.max(1, Math.round(image.width * scale));
-        const height = Math.max(1, Math.round(image.height * scale));
-        const canvas = document.createElement("canvas");
+        const sourceWidth = image.naturalWidth;
+        const sourceHeight = image.naturalHeight;
+        if (sourceWidth <= 0 || sourceHeight <= 0) {
+          reject(new Error("图片尺寸无效"));
+          return;
+        }
+
+        const scale = Math.min(1, maxImageDimension / Math.max(sourceWidth, sourceHeight));
+        const width = Math.max(1, Math.round(sourceWidth * scale));
+        const height = Math.max(1, Math.round(sourceHeight * scale));
         canvas.width = width;
         canvas.height = height;
 
@@ -21,11 +28,15 @@ export const compressImage = (file: File): Promise<string> =>
           return;
         }
 
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, width, height);
         context.drawImage(image, 0, 0, width, height);
         resolve(canvas.toDataURL("image/jpeg", jpegQuality));
       } catch (error) {
         reject(error);
       } finally {
+        canvas.width = 0;
+        canvas.height = 0;
         URL.revokeObjectURL(objectUrl);
       }
     };

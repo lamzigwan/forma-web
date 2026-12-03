@@ -9,7 +9,6 @@
   grid-template-rows: minmax(0, 1fr) auto;
   block-size: 100%;
   min-block-size: 0;
-  max-inline-size: 760px;
 }
 
 .messages {
@@ -179,11 +178,68 @@
     font-weight: 600;
   }
 
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 14px 0 6px;
+    color: #fff;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  h1 {
+    font-size: clamp(18px, responsive.vw(20px), 22px);
+  }
+
+  h2 {
+    font-size: clamp(16px, responsive.vw(18px), 20px);
+  }
+
+  h3,
+  h4 {
+    font-size: clamp(15px, responsive.vw(16px), 17px);
+  }
+
+  a {
+    color: tokens.$color-accent;
+    text-underline-offset: 3px;
+  }
+
+  blockquote {
+    margin: 10px 0;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid tokens.$color-accent;
+    color: tokens.$color-muted;
+  }
+
+  hr {
+    margin: 12px 0;
+    border: 0;
+    border-top: 1px solid tokens.$color-border;
+  }
+
   code {
     padding: 2px 6px;
     border-radius: 6px;
     background: tokens.$color-surface-high;
     font-size: 0.9em;
+  }
+
+  pre {
+    margin: 10px 0;
+    padding: 12px 14px;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+    background: tokens.$color-surface;
+
+    code {
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      font-size: clamp(12px, responsive.vw(13px), 14px);
+    }
   }
 }
 
@@ -243,6 +299,12 @@
   color: tokens.$color-text;
   font-size: 14px;
   line-height: 1;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
 }
 
 .inputRow {

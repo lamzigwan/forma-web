@@ -13,4 +13,3 @@ export type ChatExchange = {
   userMessage: ChatMessage; // 用户消息
   assistantMessage: ChatMessage; // AI 回复
 };
-                                                   

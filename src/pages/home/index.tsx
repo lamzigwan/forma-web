@@ -35,14 +35,28 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
   const [recordEditorKind, setRecordEditorKind] = useState<RecordKind>();
   const [showAll, setShowAll] = useState(false);
   const [deletingId, setDeletingId] = useState<number>();
+  const [deleteError, setDeleteError] = useState(false);
+
+  const openRecordEditor = (kind: RecordKind) => {
+    setDeleteError(false);
+    setRecordEditorKind(kind);
+  };
+
+  const handleReload = () => {
+    setDeleteError(false);
+    onReload();
+  };
 
   const handleDelete = async (id: number) => {
     if (deletingId !== undefined) return;
     if (!window.confirm("确定删除这条记录吗？")) return;
 
     setDeletingId(id);
+    setDeleteError(false);
     try {
       await onDelete(id);
+    } catch {
+      setDeleteError(true);
     } finally {
       setDeletingId(undefined);
     }
@@ -123,7 +137,7 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
             className={styles.primary}
             type="button"
             disabled={loading}
-            onClick={() => setRecordEditorKind(RecordKind.Training)}
+            onClick={() => openRecordEditor(RecordKind.Training)}
           >
             ＋ 记录训练
           </button>
@@ -150,7 +164,7 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
                   className={styles.quickAction}
                   type="button"
                   disabled={loading}
-                  onClick={() => setRecordEditorKind(kind)}
+                  onClick={() => openRecordEditor(kind)}
                 >
                   {action}{recordLabels[kind]} →
                 </button>
@@ -176,11 +190,17 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
           )}
         </div>
 
+        {deleteError && (
+          <p className={styles.deleteError} role="alert">
+            删除记录失败，请稍后重试。
+          </p>
+        )}
+
         {(loadState === RecordLoadState.Error || visibleRecords.length === 0) && (
           <div className={styles.empty} role={loadState === RecordLoadState.Error ? "alert" : undefined}>
             <span>{recordStatusMessages[loadState]}</span>
             {loadState === RecordLoadState.Error && (
-              <button className={styles.quickAction} type="button" onClick={onReload}>
+              <button className={styles.quickAction} type="button" onClick={handleReload}>
                 重试
               </button>
             )}
@@ -204,7 +224,7 @@ export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: Hom
                         className={styles.deleteButton}
                         type="button"
                         aria-label="删除记录"
-                        disabled={deletingId === record.id}
+                        disabled={deletingId !== undefined}
                         onClick={() => handleDelete(record.id)}
                       >
                         ×

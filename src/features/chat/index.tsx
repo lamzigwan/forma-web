@@ -6,14 +6,25 @@ import type { ChatPanelProps } from "./model";
 import { compressImage } from "./utils/compressImage";
 import styles from "./ChatPanel.module.scss";
 
+const markdownComponents = {
+  a: ({ href, children }: { href?: string; children?: React.ReactNode }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
+
 export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
-  const { messages, loadState, sending, sendFailed, reloadMessages, sendMessage } = useChat(onRecordsChanged);
+  const { messages, loadState, sending, sendFailed, clearSendError, reloadMessages, sendMessage } =
+    useChat(onRecordsChanged);
   const [draft, setDraft] = useState("");
   const [attachedImage, setAttachedImage] = useState<string>();
+  const [compressing, setCompressing] = useState(false);
   const [imageError, setImageError] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageTaskRef = useRef(0);
 
   useEffect(() => {
     const container = listRef.current;
@@ -21,7 +32,7 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
   }, [messages.length, sending]);
 
   const loading = loadState === ChatLoadState.Loading;
-  const canSend = !sending && !loading && (draft.trim() !== "" || Boolean(attachedImage));
+  const canSend = !sending && !loading && !compressing && (draft.trim() !== "" || Boolean(attachedImage));
 
   const submitDraft = async () => {
     if (!canSend) return;
@@ -41,18 +52,26 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
 
   const pickSuggestion = (prompt: string) => {
     setDraft(prompt);
+    clearSendError();
     inputRef.current?.focus();
   };
 
   const handleImageSelect = async (file: File | undefined) => {
     if (!file) return;
 
+    imageTaskRef.current += 1;
+    const taskId = imageTaskRef.current;
+    setCompressing(true);
     setImageError(false);
+    clearSendError();
+
     try {
-      setAttachedImage(await compressImage(file));
+      const compressed = await compressImage(file);
+      if (imageTaskRef.current === taskId) setAttachedImage(compressed);
     } catch {
-      setImageError(true);
+      if (imageTaskRef.current === taskId) setImageError(true);
     } finally {
+      if (imageTaskRef.current === taskId) setCompressing(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
@@ -91,14 +110,17 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
         {messages.map((message) => {
           const isUser = message.role === "user";
           if (isUser) {
+            const displayText = message.imagePreview
+              ? message.content.replace(/(?:^|\n)\[图片\]$/, "")
+              : message.content;
+
             return (
               <div key={message.id} className={`${styles.messageRow} ${styles.userRow}`}>
                 <div className={styles.userBubble}>
                   {message.imagePreview && (
                     <img className={styles.messageImage} src={message.imagePreview} alt="上传的图片" />
                   )}
-                  {message.content !== "[图片]" && <p>{message.content}</p>}
-                  {message.content === "[图片]" && !message.imagePreview && <p>[图片]</p>}
+                  {displayText && <p>{displayText}</p>}
                 </div>
               </div>
             );
@@ -119,7 +141,7 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
                 )}
               </div>
               <div className={styles.assistantBody}>
-                <Markdown>{message.content}</Markdown>
+                <Markdown components={markdownComponents}>{message.content}</Markdown>
               </div>
             </div>
           );
@@ -156,7 +178,10 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
                   className={styles.removePreview}
                   type="button"
                   aria-label="移除图片"
-                  onClick={() => setAttachedImage(undefined)}
+                  onClick={() => {
+                    setAttachedImage(undefined);
+                    setImageError(false);
+                  }}
                 >
                   ×
                 </button>
@@ -176,7 +201,7 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
               className={styles.attachButton}
               type="button"
               aria-label="上传图片"
-              disabled={sending || loading}
+              disabled={sending || loading || compressing}
               onClick={() => fileInputRef.current?.click()}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -194,11 +219,19 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
               ref={inputRef}
               rows={1}
               value={draft}
-              placeholder="问 Forma，或发体重/餐食图…"
+              placeholder={compressing ? "正在处理图片…" : "问 Forma，或发体重/餐食图…"}
               disabled={sending || loading}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                if (sendFailed) clearSendError();
+              }}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                if (
+                  event.key === "Enter"
+                  && !event.shiftKey
+                  && !event.nativeEvent.isComposing
+                  && event.nativeEvent.keyCode !== 229
+                ) {
                   event.preventDefault();
                   submitDraft();
                 }
