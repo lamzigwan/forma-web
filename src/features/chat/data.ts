@@ -16,6 +16,8 @@ export const chatStatusMessages: Record<ChatLoadState, string> = {
   [ChatLoadState.Error]: "无法加载对话",
 };
 
+export const maxChatImages = 4;
+
 export const chatPromptSuggestions = [
   "今早体重 71.2 kg",
   "刚练完卧推 4 组 8 次 80 kg",

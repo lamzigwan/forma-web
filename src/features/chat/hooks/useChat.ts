@@ -40,7 +40,7 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
 
   const clearSendError = () => setSendFailed(false);
 
-  const sendMessage = async (content: string, image?: string): Promise<ChatSendResult> => {
+  const sendMessage = async (content: string, images: string[]): Promise<ChatSendResult> => {
     if (sendingRef.current) return ChatSendResult.Busy;
 
     sendingRef.current = true;
@@ -54,13 +54,15 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     const assistantTempId = tempIdRef.current;
     const assistantClientKey = `local-a-${-assistantTempId}`;
 
+    const imagePreviews = images.length > 0 ? images : undefined;
+    const imageTag = images.length > 1 ? `[${images.length}张图片]` : "[图片]";
     const optimisticUser: ChatMessage = {
       id: userTempId,
       role: "user",
-      content: content.trim() === "" ? "[图片]" : content,
+      content: content.trim() === "" ? imageTag : content,
       actions: [],
       createdAt: Date.now(),
-      imagePreview: image,
+      imagePreviews,
       clientKey: userClientKey,
     };
     const streamingAssistant: ChatMessage = {
@@ -81,7 +83,7 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     try {
       const exchange = await streamChatMessage(
         content,
-        image,
+        images,
         {
           onAction: (action) => {
             receivedAction = true;
@@ -111,7 +113,7 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
 
       const savedUserMessage: ChatMessage = {
         ...exchange.userMessage,
-        imagePreview: image,
+        imagePreviews,
         clientKey: userClientKey,
       };
       const savedAssistantMessage: ChatMessage = {

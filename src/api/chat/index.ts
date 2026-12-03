@@ -5,11 +5,15 @@ export const listChatMessages = () => http.get<ChatMessage[]>("/api/chat/message
 
 export const streamChatMessage = async (
   content: string,
-  image: string | undefined,
+  images: string[],
   handlers: ChatStreamHandlers,
   signal?: AbortSignal,
 ): Promise<ChatExchange> => {
-  const response = await http.postStream("/api/chat/stream", image ? { content, image } : { content }, { signal });
+  const response = await http.postStream(
+    "/api/chat/stream",
+    images.length > 0 ? { content, images } : { content },
+    { signal },
+  );
 
   if (!response.body) throw new Error("Empty response stream");
 

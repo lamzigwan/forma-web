@@ -1,11 +1,16 @@
 import { memo, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import type { ChatMessage } from "@/api/chat/model";
-import { ChatLoadState, ChatSendResult, chatPromptSuggestions, chatStatusMessages } from "./data";
+import { ChatLoadState, ChatSendResult, chatPromptSuggestions, chatStatusMessages, maxChatImages } from "./data";
 import { useChat } from "./hooks/useChat";
 import type { ChatPanelProps } from "./model";
 import { compressImage } from "./utils/compressImage";
 import styles from "./ChatPanel.module.scss";
+
+type AttachedImage = {
+  id: number;
+  dataUrl: string;
+};
 
 const markdownComponents = {
   a: ({ href, children }: { href?: string; children?: React.ReactNode }) => (
@@ -20,9 +25,9 @@ const ChatMessageItem = memo(
     const [entered, setEntered] = useState(!animate);
 
     if (message.role === "user") {
-      const displayText = message.imagePreview
-        ? message.content.replace(/(?:^|\n)\[图片\]$/, "")
-        : message.content;
+      const previews = message.imagePreviews ?? [];
+      const displayText =
+        previews.length > 0 ? message.content.replace(/(?:^|\n)\[(?:\d+张)?图片\]$/, "") : message.content;
 
       return (
         <div
@@ -30,8 +35,20 @@ const ChatMessageItem = memo(
           onAnimationEnd={() => setEntered(true)}
         >
           <div className={styles.userBubble}>
-            {message.imagePreview && (
-              <img className={styles.messageImage} src={message.imagePreview} alt="上传的图片" />
+            {previews.length === 1 && (
+              <img className={styles.messageImage} src={previews[0]} alt="上传的图片" />
+            )}
+            {previews.length > 1 && (
+              <div className={styles.messageImageGrid}>
+                {previews.map((src, index) => (
+                  <img
+                    key={`${message.clientKey ?? message.id}-img-${index}`}
+                    className={styles.messageGridImage}
+                    src={src}
+                    alt="上传的图片"
+                  />
+                ))}
+              </div>
             )}
             {displayText && <p>{displayText}</p>}
           </div>
@@ -79,9 +96,9 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
     sendMessage,
   } = useChat(onRecordsChanged);
   const [draft, setDraft] = useState("");
-  const [attachedImage, setAttachedImage] = useState<string>();
-  const [compressing, setCompressing] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
+  const [compressingCount, setCompressingCount] = useState(0);
+  const [imageNotice, setImageNotice] = useState("");
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -89,7 +106,8 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
   const libraryInputRef = useRef<HTMLInputElement>(null);
   const attachButtonRef = useRef<HTMLButtonElement>(null);
   const attachMenuRef = useRef<HTMLDivElement>(null);
-  const imageTaskRef = useRef(0);
+  const previewIdRef = useRef(0);
+  const pendingImageCountRef = useRef(0);
   const initializedScrollRef = useRef(false);
   const lastScrollStateRef = useRef({ count: 0, tailLength: 0 });
 
@@ -148,53 +166,116 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
   }, [attachMenuOpen]);
 
   const loading = loadState === ChatLoadState.Loading;
-  const attachDisabled = sending || loading || compressing;
+  const compressing = compressingCount > 0;
+  const attachDisabled = sending || loading || compressing || attachedImages.length >= maxChatImages;
   const showAttachMenu = attachMenuOpen && !attachDisabled;
-  const canSend = !attachDisabled && (draft.trim() !== "" || Boolean(attachedImage));
+  const canSend = !sending && !loading && !compressing && (draft.trim() !== "" || attachedImages.length > 0);
 
   const submitDraft = async () => {
     if (!canSend) return;
 
     const text = draft;
-    const image = attachedImage;
+    const images = attachedImages;
     setAttachMenuOpen(false);
     setDraft("");
-    setAttachedImage(undefined);
-    setImageError(false);
+    setAttachedImages([]);
+    setImageNotice("");
 
-    const result = await sendMessage(text, image);
+    const result = await sendMessage(
+      text,
+      images.map((item) => item.dataUrl),
+    );
     if (result === ChatSendResult.Failed) {
       setDraft((current) => current || text);
-      if (image) setAttachedImage((current) => current || image);
+      if (images.length > 0) setAttachedImages((current) => (current.length > 0 ? current : images));
     }
   };
 
   const pickSuggestion = (prompt: string) => {
     setAttachMenuOpen(false);
     setDraft(prompt);
+    setImageNotice("");
     clearSendError();
     inputRef.current?.focus();
   };
 
-  const handleImageSelect = async (file: File | undefined) => {
-    if (!file) return;
+  const handleImagesSelect = async (rawFiles: FileList | File[] | null) => {
+    const files = rawFiles ? Array.from(rawFiles) : [];
+    if (files.length === 0) return;
 
-    imageTaskRef.current += 1;
-    const taskId = imageTaskRef.current;
-    setCompressing(true);
-    setImageError(false);
+    const remaining = maxChatImages - attachedImages.length - pendingImageCountRef.current;
+    if (remaining <= 0) {
+      setImageNotice(`最多一次发送 ${maxChatImages} 张图片。`);
+      if (cameraInputRef.current) cameraInputRef.current.value = "";
+      if (libraryInputRef.current) libraryInputRef.current.value = "";
+      return;
+    }
+
+    const selected = files.slice(0, remaining);
+    const exceeded = files.length > remaining;
+    const hadPending = pendingImageCountRef.current > 0;
+    pendingImageCountRef.current += selected.length;
+
+    setCompressingCount((count) => count + 1);
+    if (exceeded) {
+      setImageNotice(`最多一次发送 ${maxChatImages} 张图片。`);
+    } else if (!hadPending) {
+      setImageNotice("");
+    }
     clearSendError();
 
+    const compressed: AttachedImage[] = [];
+    let hasFailure = false;
+
     try {
-      const compressed = await compressImage(file);
-      if (imageTaskRef.current === taskId) setAttachedImage(compressed);
-    } catch {
-      if (imageTaskRef.current === taskId) setImageError(true);
+      for (const file of selected) {
+        try {
+          const dataUrl = await compressImage(file);
+          previewIdRef.current += 1;
+          compressed.push({ id: previewIdRef.current, dataUrl });
+        } catch {
+          hasFailure = true;
+        }
+      }
+
+      if (compressed.length > 0) {
+        setAttachedImages((previous) => [...previous, ...compressed].slice(0, maxChatImages));
+      }
+      if (hasFailure) {
+        setImageNotice("部分或全部图片读取失败，请换一张重试。");
+      }
     } finally {
-      if (imageTaskRef.current === taskId) setCompressing(false);
+      pendingImageCountRef.current = Math.max(0, pendingImageCountRef.current - selected.length);
+      setCompressingCount((count) => count - 1);
       if (cameraInputRef.current) cameraInputRef.current.value = "";
       if (libraryInputRef.current) libraryInputRef.current.value = "";
     }
+  };
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (sending || loading) return;
+
+    const imageFiles: File[] = [];
+    for (const item of Array.from(event.clipboardData.items)) {
+      if (item.kind !== "file") continue;
+      const file = item.getAsFile();
+      if (file && (item.type.startsWith("image/") || file.type.startsWith("image/"))) {
+        imageFiles.push(file);
+      }
+    }
+    if (imageFiles.length === 0) {
+      for (const file of Array.from(event.clipboardData.files)) {
+        if (file.type.startsWith("image/")) imageFiles.push(file);
+      }
+    }
+    if (imageFiles.length === 0) return;
+
+    const plainText = event.clipboardData.getData("text/plain").trim();
+    const isFileNameOnly = plainText !== "" && imageFiles.some((file) => file.name === plainText);
+    if (plainText === "" || isFileNameOnly) {
+      event.preventDefault();
+    }
+    handleImagesSelect(imageFiles);
   };
 
   const openImagePicker = (input: HTMLInputElement | null) => {
@@ -250,9 +331,9 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
           submitDraft();
         }}
       >
-        {(sendFailed || imageError) && (
+        {(sendFailed || imageNotice) && (
           <p className={styles.sendError} role="alert">
-            {imageError ? "图片读取失败，请换一张重试。" : "发送失败，请检查网络或稍后重试。"}
+            {imageNotice || "发送失败，请检查网络或稍后重试。"}
           </p>
         )}
         <div className={styles.inputShell}>
@@ -308,22 +389,24 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
             </div>
           )}
 
-          {attachedImage && (
+          {attachedImages.length > 0 && (
             <div className={styles.previewStrip}>
-              <div className={styles.previewItem}>
-                <img src={attachedImage} alt="待发送图片" />
-                <button
-                  className={styles.removePreview}
-                  type="button"
-                  aria-label="移除图片"
-                  onClick={() => {
-                    setAttachedImage(undefined);
-                    setImageError(false);
-                  }}
-                >
-                  ×
-                </button>
-              </div>
+              {attachedImages.map((image) => (
+                <div key={image.id} className={styles.previewItem}>
+                  <img src={image.dataUrl} alt="待发送图片" />
+                  <button
+                    className={styles.removePreview}
+                    type="button"
+                    aria-label="移除图片"
+                    onClick={() => {
+                      setAttachedImages((previous) => previous.filter((item) => item.id !== image.id));
+                      setImageNotice("");
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
             </div>
           )}
 
@@ -334,14 +417,15 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
               accept="image/*"
               capture="environment"
               hidden
-              onChange={(event) => handleImageSelect(event.target.files?.[0])}
+              onChange={(event) => handleImagesSelect(event.target.files)}
             />
             <input
               ref={libraryInputRef}
               type="file"
               accept="image/*"
+              multiple
               hidden
-              onChange={(event) => handleImageSelect(event.target.files?.[0])}
+              onChange={(event) => handleImagesSelect(event.target.files)}
             />
             <button
               ref={attachButtonRef}
@@ -373,6 +457,7 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
               value={draft}
               aria-label="输入消息"
               disabled={sending || loading}
+              onPaste={handlePaste}
               onChange={(event) => {
                 setDraft(event.target.value);
                 if (sendFailed) clearSendError();

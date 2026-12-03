@@ -115,6 +115,22 @@
   object-fit: cover;
 }
 
+.messageImageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  inline-size: 232px;
+  max-inline-size: 100%;
+}
+
+.messageGridImage {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
 .assistantHeader {
   display: flex;
   align-items: center;
@@ -321,13 +337,16 @@
 
 .previewStrip {
   display: flex;
+  gap: 10px;
+  overflow-x: auto;
   padding-inline: 6px;
-  padding-block-start: 4px;
+  padding-block-start: 6px;
 }
 
 .previewItem {
   position: relative;
   display: inline-block;
+  flex-shrink: 0;
 
   img {
     display: block;

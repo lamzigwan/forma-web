@@ -6,7 +6,7 @@ export type ChatMessage = {
   content: string; // 消息内容
   actions: string[]; // 执行动作摘要
   createdAt: number; // 创建时间戳
-  imagePreview?: string; // 本地图片预览
+  imagePreviews?: string[]; // 本地图片预览列表
   clientKey?: string; // 前端渲染稳定键
 };
 
