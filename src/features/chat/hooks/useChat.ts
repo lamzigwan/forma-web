@@ -8,12 +8,14 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
   const [loadState, setLoadState] = useState<ChatLoadState>(ChatLoadState.Loading);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  const [latestAssistantId, setLatestAssistantId] = useState<number>();
   const sendingRef = useRef(false);
   const tempIdRef = useRef(0);
 
   const fetchMessages = useCallback(async () => {
     try {
       setMessages(await listChatMessages());
+      setLatestAssistantId(undefined);
       setLoadState(ChatLoadState.Ready);
     } catch {
       setLoadState(ChatLoadState.Error);
@@ -40,6 +42,7 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     sendingRef.current = true;
     tempIdRef.current -= 1;
     const tempId = tempIdRef.current;
+    const clientKey = `local-${-tempId}`;
     const optimisticMessage: ChatMessage = {
       id: tempId,
       role: "user",
@@ -47,6 +50,7 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
       actions: [],
       createdAt: Date.now(),
       imagePreview: image,
+      clientKey,
     };
 
     setSending(true);
@@ -58,7 +62,9 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
       const savedUserMessage: ChatMessage = {
         ...exchange.userMessage,
         imagePreview: image,
+        clientKey,
       };
+      setLatestAssistantId(exchange.assistantMessage.id);
       setMessages((previous) => [
         ...previous.filter((item) => item.id !== tempId),
         savedUserMessage,
@@ -81,5 +87,14 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     }
   };
 
-  return { messages, loadState, sending, sendFailed, clearSendError, reloadMessages, sendMessage };
+  return {
+    messages,
+    loadState,
+    sending,
+    sendFailed,
+    latestAssistantId,
+    clearSendError,
+    reloadMessages,
+    sendMessage,
+  };
 };

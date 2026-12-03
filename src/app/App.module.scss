@@ -42,10 +42,15 @@
 .tabPane {
   block-size: 100%;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 
   &[hidden] {
     display: none;
   }
+}
+
+.tabPaneStatic {
+  overflow: hidden;
 }
 
 .tabbar {

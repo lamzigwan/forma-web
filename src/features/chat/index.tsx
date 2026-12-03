@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
+import type { ChatMessage } from "@/api/chat/model";
 import { ChatLoadState, chatPromptSuggestions, chatStatusMessages } from "./data";
 import { useChat } from "./hooks/useChat";
 import type { ChatPanelProps } from "./model";
@@ -14,31 +15,119 @@ const markdownComponents = {
   ),
 };
 
+const ChatMessageItem = memo(({ message, animate }: { message: ChatMessage; animate: boolean }) => {
+  if (message.role === "user") {
+    const displayText = message.imagePreview
+      ? message.content.replace(/(?:^|\n)\[图片\]$/, "")
+      : message.content;
+
+    return (
+      <div className={`${styles.messageRow} ${styles.userRow} ${animate ? styles.userEnter : ""}`}>
+        <div className={styles.userBubble}>
+          {message.imagePreview && (
+            <img className={styles.messageImage} src={message.imagePreview} alt="上传的图片" />
+          )}
+          {displayText && <p>{displayText}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${styles.messageRow} ${styles.assistantRow} ${animate ? styles.assistantEnter : ""}`}>
+      <div className={styles.assistantHeader}>
+        <img className={styles.assistantAvatar} src="/forma-192.png" alt="" width={22} height={22} />
+        {message.actions.length > 0 && (
+          <div className={styles.actions}>
+            {message.actions.map((action, index) => (
+              <span key={`${message.id}-${index}`} className={styles.actionTag}>
+                ✓ {action}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className={styles.assistantBody}>
+        <Markdown components={markdownComponents}>{message.content}</Markdown>
+      </div>
+    </div>
+  );
+});
+
 export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
-  const { messages, loadState, sending, sendFailed, clearSendError, reloadMessages, sendMessage } =
-    useChat(onRecordsChanged);
+  const {
+    messages,
+    loadState,
+    sending,
+    sendFailed,
+    latestAssistantId,
+    clearSendError,
+    reloadMessages,
+    sendMessage,
+  } = useChat(onRecordsChanged);
   const [draft, setDraft] = useState("");
   const [attachedImage, setAttachedImage] = useState<string>();
   const [compressing, setCompressing] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const libraryInputRef = useRef<HTMLInputElement>(null);
+  const attachButtonRef = useRef<HTMLButtonElement>(null);
+  const attachMenuRef = useRef<HTMLDivElement>(null);
   const imageTaskRef = useRef(0);
+  const initializedScrollRef = useRef(false);
 
   useEffect(() => {
     const container = listRef.current;
-    if (container) container.scrollTop = container.scrollHeight;
+    if (!container || (messages.length === 0 && !sending)) return;
+
+    if (!initializedScrollRef.current) {
+      initializedScrollRef.current = true;
+      container.scrollTop = container.scrollHeight;
+      return;
+    }
+
+    const frameId = requestAnimationFrame(() => {
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frameId);
   }, [messages.length, sending]);
 
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (attachMenuRef.current?.contains(target) || attachButtonRef.current?.contains(target)) return;
+      setAttachMenuOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAttachMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [attachMenuOpen]);
+
   const loading = loadState === ChatLoadState.Loading;
-  const canSend = !sending && !loading && !compressing && (draft.trim() !== "" || Boolean(attachedImage));
+  const attachDisabled = sending || loading || compressing;
+  const showAttachMenu = attachMenuOpen && !attachDisabled;
+  const canSend = !attachDisabled && (draft.trim() !== "" || Boolean(attachedImage));
 
   const submitDraft = async () => {
     if (!canSend) return;
 
     const text = draft;
     const image = attachedImage;
+    setAttachMenuOpen(false);
     setDraft("");
     setAttachedImage(undefined);
     setImageError(false);
@@ -51,6 +140,7 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
   };
 
   const pickSuggestion = (prompt: string) => {
+    setAttachMenuOpen(false);
     setDraft(prompt);
     clearSendError();
     inputRef.current?.focus();
@@ -72,8 +162,14 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
       if (imageTaskRef.current === taskId) setImageError(true);
     } finally {
       if (imageTaskRef.current === taskId) setCompressing(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (cameraInputRef.current) cameraInputRef.current.value = "";
+      if (libraryInputRef.current) libraryInputRef.current.value = "";
     }
+  };
+
+  const openImagePicker = (input: HTMLInputElement | null) => {
+    setAttachMenuOpen(false);
+    input?.click();
   };
 
   return (
@@ -107,48 +203,16 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
           </div>
         )}
 
-        {messages.map((message) => {
-          const isUser = message.role === "user";
-          if (isUser) {
-            const displayText = message.imagePreview
-              ? message.content.replace(/(?:^|\n)\[图片\]$/, "")
-              : message.content;
-
-            return (
-              <div key={message.id} className={`${styles.messageRow} ${styles.userRow}`}>
-                <div className={styles.userBubble}>
-                  {message.imagePreview && (
-                    <img className={styles.messageImage} src={message.imagePreview} alt="上传的图片" />
-                  )}
-                  {displayText && <p>{displayText}</p>}
-                </div>
-              </div>
-            );
-          }
-
-          return (
-            <div key={message.id} className={`${styles.messageRow} ${styles.assistantRow}`}>
-              <div className={styles.assistantHeader}>
-                <img className={styles.assistantAvatar} src="/forma-192.png" alt="" width={22} height={22} />
-                {message.actions.length > 0 && (
-                  <div className={styles.actions}>
-                    {message.actions.map((action, index) => (
-                      <span key={`${message.id}-${index}`} className={styles.actionTag}>
-                        ✓ {action}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className={styles.assistantBody}>
-                <Markdown components={markdownComponents}>{message.content}</Markdown>
-              </div>
-            </div>
-          );
-        })}
+        {messages.map((message) => (
+          <ChatMessageItem
+            key={message.clientKey ?? message.id}
+            message={message}
+            animate={message.role === "user" ? Boolean(message.clientKey) : message.id === latestAssistantId}
+          />
+        ))}
 
         {sending && (
-          <div className={`${styles.messageRow} ${styles.assistantRow}`}>
+          <div className={`${styles.messageRow} ${styles.assistantRow} ${styles.userEnter}`}>
             <div className={styles.assistantHeader}>
               <img className={styles.assistantAvatar} src="/forma-192.png" alt="" width={22} height={22} />
               <span className={styles.thinking}>正在处理…</span>
@@ -170,6 +234,58 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
           </p>
         )}
         <div className={styles.inputShell}>
+          {showAttachMenu && (
+            <div ref={attachMenuRef} className={styles.attachMenu} role="menu" aria-label="图片上传方式">
+              <button
+                className={styles.attachMenuItem}
+                type="button"
+                role="menuitem"
+                onClick={() => openImagePicker(cameraInputRef.current)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2.1l1.2-1.6A1.5 1.5 0 0 1 11 3.8h2a1.5 1.5 0 0 1 1.2.6L15.4 6h2.1A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+                <span>拍照</span>
+              </button>
+              <button
+                className={styles.attachMenuItem}
+                type="button"
+                role="menuitem"
+                onClick={() => openImagePicker(libraryInputRef.current)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect
+                    x="3.5"
+                    y="5"
+                    width="17"
+                    height="14"
+                    rx="2.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  />
+                  <circle cx="9" cy="10" r="1.5" fill="currentColor" />
+                  <path
+                    d="m5 17 4.5-4.5a1.2 1.2 0 0 1 1.7 0l2.3 2.3 2-2a1.2 1.2 0 0 1 1.7 0L19 14.6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>选择图片</span>
+              </button>
+            </div>
+          )}
+
           {attachedImage && (
             <div className={styles.previewStrip}>
               <div className={styles.previewItem}>
@@ -191,18 +307,32 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
 
           <div className={styles.inputRow}>
             <input
-              ref={fileInputRef}
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={(event) => handleImageSelect(event.target.files?.[0])}
+            />
+            <input
+              ref={libraryInputRef}
               type="file"
               accept="image/*"
               hidden
               onChange={(event) => handleImageSelect(event.target.files?.[0])}
             />
             <button
-              className={styles.attachButton}
+              ref={attachButtonRef}
+              className={`${styles.attachButton} ${showAttachMenu ? styles.attachButtonOpen : ""}`}
               type="button"
               aria-label="上传图片"
-              disabled={sending || loading || compressing}
-              onClick={() => fileInputRef.current?.click()}
+              aria-haspopup="menu"
+              aria-expanded={showAttachMenu}
+              disabled={attachDisabled}
+              onClick={() => {
+                inputRef.current?.blur();
+                setAttachMenuOpen((open) => !open);
+              }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path

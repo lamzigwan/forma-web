@@ -8,8 +8,12 @@
   color-scheme: dark;
   scrollbar-gutter: stable;
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+html,
+body {
+  overscroll-behavior: none;
 }
 
 * {
@@ -26,6 +30,8 @@ p {
 button {
   font: inherit;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :focus-visible {

@@ -21,7 +21,7 @@ export const App = () => {
       </header>
 
       <div className={styles.content}>
-        <div className={styles.tabPane} hidden={activeTab !== AppTab.Chat}>
+        <div className={`${styles.tabPane} ${styles.tabPaneStatic}`} hidden={activeTab !== AppTab.Chat}>
           <ChatPanel onRecordsChanged={refreshRecords} />
         </div>
         <div className={styles.tabPane} hidden={activeTab !== AppTab.Records}>

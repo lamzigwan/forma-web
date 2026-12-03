@@ -13,6 +13,7 @@
 
 .messages {
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;
   gap: clamp(18px, responsive.vw(22px), 24px);
@@ -130,6 +131,15 @@
 .thinking {
   color: tokens.$color-muted;
   font-size: clamp(13px, responsive.vw(14px), 15px);
+  animation: thinkingPulse 1.5s ease-in-out infinite;
+}
+
+.userEnter {
+  animation: messageEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.assistantEnter {
+  animation: messageEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .actions {
@@ -257,12 +267,56 @@
 }
 
 .inputShell {
+  position: relative;
   display: grid;
   gap: 8px;
   padding: 8px 10px;
   border-radius: 26px;
   background: tokens.$color-surface;
   box-shadow: 0 2px 14px rgb(0 0 0 / 28%);
+}
+
+.attachMenu {
+  position: absolute;
+  inset-block-end: calc(100% + 10px);
+  inset-inline-start: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-inline-size: clamp(156px, responsive.vw(172px), 188px);
+  padding: 6px;
+  border: 1px solid tokens.$color-border;
+  border-radius: 18px;
+  background: #242527;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 48%);
+  transform-origin: bottom left;
+  animation: menuEnter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.attachMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: tokens.$color-text;
+  font-size: clamp(14px, responsive.vw(15px), 16px);
+  text-align: left;
+
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+    color: tokens.$color-muted;
+    flex-shrink: 0;
+  }
+
+  &:hover,
+  &:active {
+    background: tokens.$color-surface-high;
+  }
 }
 
 .previewStrip {
@@ -362,9 +416,22 @@
   background: transparent;
   color: tokens.$color-muted;
 
+  svg {
+    transition: transform 0.16s ease;
+  }
+
   &:hover:not(:disabled) {
     background: tokens.$color-surface-high;
     color: tokens.$color-text;
+  }
+}
+
+.attachButtonOpen {
+  background: tokens.$color-surface-high;
+  color: tokens.$color-text;
+
+  svg {
+    transform: rotate(45deg);
   }
 }
 
@@ -374,5 +441,53 @@
 
   &:hover:not(:disabled) {
     background: #fff;
+  }
+}
+
+@keyframes messageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes menuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes thinkingPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userEnter,
+  .assistantEnter,
+  .attachMenu,
+  .thinking {
+    animation: none;
+  }
+
+  .attachButton svg {
+    transition: none;
   }
 }
