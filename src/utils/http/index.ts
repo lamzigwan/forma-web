@@ -28,4 +28,8 @@ const post = async <Data = void>(url: string, body: unknown, options?: RequestOp
   return (text ? JSON.parse(text) : undefined) as Data;
 };
 
-export const http = { get, post };
+const del = async (url: string, options?: RequestOptions): Promise<void> => {
+  await request(url, { ...options, method: "DELETE" });
+};
+
+export const http = { get, post, del };

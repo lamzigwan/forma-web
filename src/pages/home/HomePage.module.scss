@@ -7,6 +7,7 @@
 
   display: grid;
   gap: clamp(20px, responsive.vw(24px), 28px);
+  max-inline-size: 760px;
   padding-block: clamp(16px, responsive.vw(20px), 28px) 28px;
 }
 
@@ -38,7 +39,7 @@
 .empty,
 .recordList {
   border: 1px solid tokens.$color-border;
-  border-radius: 18px;
+  border-radius: 20px;
   background: tokens.$color-surface;
 }
 
@@ -184,7 +185,7 @@
 
 .record {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   padding-block: 14px;
@@ -205,9 +206,33 @@
 
 .recordKind {
   padding: 3px 8px;
-  border-radius: 6px;
-  background: tokens.$color-inset;
+  border-radius: 8px;
+  background: tokens.$color-surface-high;
   color: tokens.$color-muted;
   font-size: clamp(11px, responsive.vw(12px), 13px);
   white-space: nowrap;
+}
+
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: tokens.$color-muted;
+  font-size: 16px;
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    background: tokens.$color-surface-high;
+    color: tokens.$color-error;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
 }

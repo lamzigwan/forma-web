@@ -31,9 +31,22 @@ const describeRecord = (record: DailyRecord) => {
   return `${record.exercise} · ${record.setCount} 组 × ${record.repetitionsPerSet} 次${loadText}`;
 };
 
-export const HomePage = ({ records, loadState, onReload, onSave }: HomePageProps) => {
+export const HomePage = ({ records, loadState, onReload, onSave, onDelete }: HomePageProps) => {
   const [recordEditorKind, setRecordEditorKind] = useState<RecordKind>();
   const [showAll, setShowAll] = useState(false);
+  const [deletingId, setDeletingId] = useState<number>();
+
+  const handleDelete = async (id: number) => {
+    if (deletingId !== undefined) return;
+    if (!window.confirm("确定删除这条记录吗？")) return;
+
+    setDeletingId(id);
+    try {
+      await onDelete(id);
+    } finally {
+      setDeletingId(undefined);
+    }
+  };
 
   const now = getLocalTime();
   const today = now.format("YYYY-MM-DD");
@@ -187,6 +200,15 @@ export const HomePage = ({ records, loadState, onReload, onSave }: HomePageProps
                       <time dateTime={dayjs.utc(record.recordedAt).toISOString()}>
                         {getLocalTime(record.recordedAt).format("HH:mm")}
                       </time>
+                      <button
+                        className={styles.deleteButton}
+                        type="button"
+                        aria-label="删除记录"
+                        disabled={deletingId === record.id}
+                        onClick={() => handleDelete(record.id)}
+                      >
+                        ×
+                      </button>
                     </li>
                   ))}
                 </ul>

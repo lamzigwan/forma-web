@@ -30,14 +30,15 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     await fetchMessages();
   };
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = async (content: string, image?: string) => {
     const tempId = -Date.now();
     const optimisticMessage: ChatMessage = {
       id: tempId,
       role: "user",
-      content,
+      content: content.trim() === "" ? "[图片]" : content,
       actions: [],
       createdAt: Date.now(),
+      imagePreview: image,
     };
 
     setSending(true);
@@ -45,10 +46,14 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
     setMessages((previous) => [...previous, optimisticMessage]);
 
     try {
-      const exchange = await sendChatMessage(content);
+      const exchange = await sendChatMessage(content, image);
+      const savedUserMessage: ChatMessage = {
+        ...exchange.userMessage,
+        imagePreview: image,
+      };
       setMessages((previous) => [
         ...previous.filter((item) => item.id !== tempId),
-        exchange.userMessage,
+        savedUserMessage,
         exchange.assistantMessage,
       ]);
       setLoadState(ChatLoadState.Ready);

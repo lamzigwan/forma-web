@@ -8,13 +8,13 @@ import styles from "./App.module.scss";
 
 export const App = () => {
   const [activeTab, setActiveTab] = useState<AppTab>(AppTab.Chat);
-  const { records, loadState, refreshRecords, reloadRecords, saveRecord } = useRecords();
+  const { records, loadState, refreshRecords, reloadRecords, saveRecord, removeRecord } = useRecords();
 
   return (
     <div className={styles.shell}>
       <header className={styles.topbar}>
         <span className={styles.brand}>
-          <img alt="" src="/forma-192.png" width={30} height={30} />
+          <img alt="" src="/forma-192.png" width={28} height={28} />
           Forma
         </span>
         <PwaInstall />
@@ -30,6 +30,7 @@ export const App = () => {
             loadState={loadState}
             onReload={reloadRecords}
             onSave={saveRecord}
+            onDelete={removeRecord}
           />
         </div>
       </div>

@@ -6,4 +6,5 @@ export type HomePageProps = {
   loadState: RecordLoadState;
   onReload: () => Promise<void>;
   onSave: (draft: RecordDraft) => Promise<void>;
+  onDelete: (id: number) => Promise<void>;
 };
