@@ -49,8 +49,4 @@ const postStream = (url: string, body: unknown, options?: RequestOptions): Promi
   return request(url, { ...options, method: "POST", headers, body: JSON.stringify(body) });
 };
 
-const del = async (url: string, options?: RequestOptions): Promise<void> => {
-  await request(url, { ...options, method: "DELETE" });
-};
-
-export const http = { get, post, postStream, del };
+export const http = { get, post, postStream };

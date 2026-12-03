@@ -3,7 +3,6 @@ import Markdown from "react-markdown";
 import type { ChatMessage } from "@/api/chat/model";
 import { ChatLoadState, ChatSendResult, chatPromptSuggestions, chatStatusMessages, maxChatImages } from "./data";
 import { useChat } from "./hooks/useChat";
-import type { ChatPanelProps } from "./model";
 import { compressImage } from "./utils/compressImage";
 import styles from "./ChatPanel.module.scss";
 
@@ -22,18 +21,13 @@ const markdownComponents = {
 
 const ChatMessageItem = memo(
   ({ message, animate, streaming }: { message: ChatMessage; animate: boolean; streaming: boolean }) => {
-    const [entered, setEntered] = useState(!animate);
-
     if (message.role === "user") {
       const previews = message.imagePreviews ?? [];
       const displayText =
         previews.length > 0 ? message.content.replace(/(?:^|\n)\[(?:\d+张)?图片\]$/, "") : message.content;
 
       return (
-        <div
-          className={`${styles.messageRow} ${styles.userRow} ${!entered ? styles.userEnter : ""}`}
-          onAnimationEnd={() => setEntered(true)}
-        >
+        <div className={`${styles.messageRow} ${styles.userRow} ${animate ? styles.userEnter : ""}`}>
           <div className={styles.userBubble}>
             {previews.length === 1 && (
               <img className={styles.messageImage} src={previews[0]} alt="上传的图片" />
@@ -57,10 +51,7 @@ const ChatMessageItem = memo(
     }
 
     return (
-      <div
-        className={`${styles.messageRow} ${styles.assistantRow} ${!entered ? styles.assistantEnter : ""}`}
-        onAnimationEnd={() => setEntered(true)}
-      >
+      <div className={`${styles.messageRow} ${styles.assistantRow} ${animate ? styles.assistantEnter : ""}`}>
         <div className={styles.assistantHeader}>
           <img className={styles.assistantAvatar} src="/forma-192.png" alt="" width={22} height={22} />
           {message.actions.length > 0 && (
@@ -84,7 +75,7 @@ const ChatMessageItem = memo(
   },
 );
 
-export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
+export const ChatPanel = () => {
   const {
     messages,
     loadState,
@@ -94,7 +85,7 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
     clearSendError,
     reloadMessages,
     sendMessage,
-  } = useChat(onRecordsChanged);
+  } = useChat();
   const [draft, setDraft] = useState("");
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
   const [compressingCount, setCompressingCount] = useState(0);
@@ -109,29 +100,43 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
   const previewIdRef = useRef(0);
   const pendingImageCountRef = useRef(0);
   const initializedScrollRef = useRef(false);
-  const lastScrollStateRef = useRef({ count: 0, tailLength: 0 });
+  const stickToBottomRef = useRef(true);
+  const lastScrollTopRef = useRef(0);
+  const lastMessageCountRef = useRef(0);
 
   const lastMessageContentLength = messages.at(-1)?.content.length ?? 0;
 
+  const handleMessagesScroll = () => {
+    const container = listRef.current;
+    if (!container) return;
+
+    const currentTop = container.scrollTop;
+    const distanceFromBottom = container.scrollHeight - currentTop - container.clientHeight;
+    if (distanceFromBottom <= 80) {
+      stickToBottomRef.current = true;
+    } else if (currentTop < lastScrollTopRef.current) {
+      stickToBottomRef.current = false;
+    }
+    lastScrollTopRef.current = currentTop;
+  };
+
   useEffect(() => {
     const container = listRef.current;
-    if (!active || !container || container.clientHeight === 0 || messages.length === 0) return;
+    if (!container || messages.length === 0) return;
 
     if (!initializedScrollRef.current) {
       initializedScrollRef.current = true;
-      lastScrollStateRef.current = { count: messages.length, tailLength: lastMessageContentLength };
+      stickToBottomRef.current = true;
+      lastMessageCountRef.current = messages.length;
       container.scrollTop = container.scrollHeight;
+      lastScrollTopRef.current = container.scrollTop;
       return;
     }
 
-    const countChanged = messages.length !== lastScrollStateRef.current.count;
-    const streamGrew = lastMessageContentLength !== lastScrollStateRef.current.tailLength;
-    if (!countChanged && !streamGrew) return;
-
-    lastScrollStateRef.current = { count: messages.length, tailLength: lastMessageContentLength };
-
-    const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-    if (!countChanged && distanceFromBottom > 120) return;
+    const countChanged = messages.length !== lastMessageCountRef.current;
+    lastMessageCountRef.current = messages.length;
+    if (countChanged) stickToBottomRef.current = true;
+    if (!stickToBottomRef.current) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const frameId = requestAnimationFrame(() => {
@@ -141,7 +146,7 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
       });
     });
     return () => cancelAnimationFrame(frameId);
-  }, [active, messages.length, lastMessageContentLength]);
+  }, [messages.length, lastMessageContentLength]);
 
   useEffect(() => {
     if (!attachMenuOpen) return;
@@ -285,7 +290,7 @@ export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
 
   return (
     <section className={styles.panel} aria-label="AI 健身助手">
-      <div className={styles.messages} ref={listRef}>
+      <div className={styles.messages} ref={listRef} onScroll={handleMessagesScroll}>
         {messages.length === 0 && (
           <div className={styles.empty}>
             {loadState === ChatLoadState.Ready && <h2 className={styles.greeting}>今天练什么？</h2>}

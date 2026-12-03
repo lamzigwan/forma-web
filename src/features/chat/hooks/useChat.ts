@@ -3,7 +3,7 @@ import { listChatMessages, streamChatMessage } from "@/api/chat";
 import type { ChatMessage } from "@/api/chat/model";
 import { ChatLoadState, ChatSendResult } from "@/features/chat/data";
 
-export const useChat = (onRecordsChanged: () => Promise<void>) => {
+export const useChat = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadState, setLoadState] = useState<ChatLoadState>(ChatLoadState.Loading);
   const [sending, setSending] = useState(false);
@@ -74,7 +74,6 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
       clientKey: assistantClientKey,
     };
 
-    let receivedAction = false;
     setSending(true);
     setSendFailed(false);
     setStreamingKey(assistantClientKey);
@@ -86,7 +85,6 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
         images,
         {
           onAction: (action) => {
-            receivedAction = true;
             setMessages((previous) =>
               previous.map((item) =>
                 item.clientKey === assistantClientKey ? { ...item, actions: [...item.actions, action] } : item,
@@ -130,10 +128,6 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
       );
       setLoadState(ChatLoadState.Ready);
 
-      if (exchange.assistantMessage.actions.length > 0) {
-        onRecordsChanged().catch(() => {});
-      }
-
       return ChatSendResult.Sent;
     } catch {
       if (controller.signal.aborted) return ChatSendResult.Busy;
@@ -142,9 +136,6 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
         previous.filter((item) => item.clientKey !== userClientKey && item.clientKey !== assistantClientKey),
       );
       setSendFailed(true);
-      if (receivedAction) {
-        onRecordsChanged().catch(() => {});
-      }
       return ChatSendResult.Failed;
     } finally {
       if (abortControllerRef.current === controller) {

@@ -272,7 +272,7 @@
 .composer {
   display: grid;
   gap: 8px;
-  padding-block: 6px 14px;
+  padding-block: 6px calc(14px + env(safe-area-inset-bottom));
   background: tokens.$color-background;
 }
 
@@ -398,10 +398,6 @@
     line-height: 1.45;
     field-sizing: content;
     resize: none;
-
-    &::placeholder {
-      color: tokens.$color-muted;
-    }
 
     &:focus {
       outline: none;
