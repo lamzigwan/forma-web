@@ -22,7 +22,7 @@ export const App = () => {
 
       <div className={styles.content}>
         <div className={`${styles.tabPane} ${styles.tabPaneStatic}`} hidden={activeTab !== AppTab.Chat}>
-          <ChatPanel onRecordsChanged={refreshRecords} />
+          <ChatPanel active={activeTab === AppTab.Chat} onRecordsChanged={refreshRecords} />
         </div>
         <div className={styles.tabPane} hidden={activeTab !== AppTab.Records}>
           <HomePage

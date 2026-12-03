@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listChatMessages, sendChatMessage } from "@/api/chat";
 import type { ChatMessage } from "@/api/chat/model";
-import { ChatLoadState } from "@/features/chat/data";
+import { ChatLoadState, ChatSendResult } from "@/features/chat/data";
 
 export const useChat = (onRecordsChanged: () => Promise<void>) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -36,8 +36,8 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
 
   const clearSendError = () => setSendFailed(false);
 
-  const sendMessage = async (content: string, image?: string) => {
-    if (sendingRef.current) return false;
+  const sendMessage = async (content: string, image?: string): Promise<ChatSendResult> => {
+    if (sendingRef.current) return ChatSendResult.Busy;
 
     sendingRef.current = true;
     tempIdRef.current -= 1;
@@ -76,11 +76,11 @@ export const useChat = (onRecordsChanged: () => Promise<void>) => {
         onRecordsChanged().catch(() => {});
       }
 
-      return true;
+      return ChatSendResult.Sent;
     } catch {
       setMessages((previous) => previous.filter((item) => item.id !== tempId));
       setSendFailed(true);
-      return false;
+      return ChatSendResult.Failed;
     } finally {
       sendingRef.current = false;
       setSending(false);

@@ -4,6 +4,12 @@ export enum ChatLoadState {
   Error = 3, // 加载失败
 }
 
+export enum ChatSendResult {
+  Sent = 1, // 发送成功
+  Failed = 2, // 发送失败
+  Busy = 3, // 发送中忽略
+}
+
 export const chatStatusMessages: Record<ChatLoadState, string> = {
   [ChatLoadState.Loading]: "正在加载对话…",
   [ChatLoadState.Ready]: "发句话就能记体重、训练和饮食",

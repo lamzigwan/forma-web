@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import type { ChatMessage } from "@/api/chat/model";
-import { ChatLoadState, chatPromptSuggestions, chatStatusMessages } from "./data";
+import { ChatLoadState, ChatSendResult, chatPromptSuggestions, chatStatusMessages } from "./data";
 import { useChat } from "./hooks/useChat";
 import type { ChatPanelProps } from "./model";
 import { compressImage } from "./utils/compressImage";
@@ -16,13 +16,18 @@ const markdownComponents = {
 };
 
 const ChatMessageItem = memo(({ message, animate }: { message: ChatMessage; animate: boolean }) => {
+  const [entered, setEntered] = useState(!animate);
+
   if (message.role === "user") {
     const displayText = message.imagePreview
       ? message.content.replace(/(?:^|\n)\[图片\]$/, "")
       : message.content;
 
     return (
-      <div className={`${styles.messageRow} ${styles.userRow} ${animate ? styles.userEnter : ""}`}>
+      <div
+        className={`${styles.messageRow} ${styles.userRow} ${!entered ? styles.userEnter : ""}`}
+        onAnimationEnd={() => setEntered(true)}
+      >
         <div className={styles.userBubble}>
           {message.imagePreview && (
             <img className={styles.messageImage} src={message.imagePreview} alt="上传的图片" />
@@ -34,7 +39,10 @@ const ChatMessageItem = memo(({ message, animate }: { message: ChatMessage; anim
   }
 
   return (
-    <div className={`${styles.messageRow} ${styles.assistantRow} ${animate ? styles.assistantEnter : ""}`}>
+    <div
+      className={`${styles.messageRow} ${styles.assistantRow} ${!entered ? styles.assistantEnter : ""}`}
+      onAnimationEnd={() => setEntered(true)}
+    >
       <div className={styles.assistantHeader}>
         <img className={styles.assistantAvatar} src="/forma-192.png" alt="" width={22} height={22} />
         {message.actions.length > 0 && (
@@ -54,7 +62,7 @@ const ChatMessageItem = memo(({ message, animate }: { message: ChatMessage; anim
   );
 });
 
-export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
+export const ChatPanel = ({ active, onRecordsChanged }: ChatPanelProps) => {
   const {
     messages,
     loadState,
@@ -78,22 +86,33 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const imageTaskRef = useRef(0);
   const initializedScrollRef = useRef(false);
+  const lastScrollStateRef = useRef({ count: 0, sending: false });
 
   useEffect(() => {
     const container = listRef.current;
-    if (!container || (messages.length === 0 && !sending)) return;
+    if (!active || !container || container.clientHeight === 0 || (messages.length === 0 && !sending)) return;
 
     if (!initializedScrollRef.current) {
       initializedScrollRef.current = true;
+      lastScrollStateRef.current = { count: messages.length, sending };
       container.scrollTop = container.scrollHeight;
       return;
     }
 
+    if (messages.length === lastScrollStateRef.current.count && sending === lastScrollStateRef.current.sending) {
+      return;
+    }
+
+    lastScrollStateRef.current = { count: messages.length, sending };
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const frameId = requestAnimationFrame(() => {
-      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
     });
     return () => cancelAnimationFrame(frameId);
-  }, [messages.length, sending]);
+  }, [active, messages.length, sending]);
 
   useEffect(() => {
     if (!attachMenuOpen) return;
@@ -132,8 +151,8 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
     setAttachedImage(undefined);
     setImageError(false);
 
-    const sent = await sendMessage(text, image);
-    if (!sent) {
+    const result = await sendMessage(text, image);
+    if (result === ChatSendResult.Failed) {
       setDraft((current) => current || text);
       if (image) setAttachedImage((current) => current || image);
     }
@@ -281,7 +300,7 @@ export const ChatPanel = ({ onRecordsChanged }: ChatPanelProps) => {
                     strokeLinejoin="round"
                   />
                 </svg>
-                <span>选择图片</span>
+                <span>相册或文件</span>
               </button>
             </div>
           )}
